@@ -242,16 +242,57 @@ async function carregarPaginaAtendimentosServidor() {
 }
 
 async function carregarAtendimentosOnline() {
-  const resposta = await fetch(
-    `${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}?select=*&order=created_at.desc`,
-    { headers: headersSupabase() }
+  const limiteLote = 1000;
+  const url =
+    `${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}?select=*&order=created_at.desc,id.desc`;
+  const buscarLote = async (inicio, fim) => {
+    const resposta = await fetch(url, {
+      headers: {
+        ...headersSupabase("count=exact"),
+        "Range": `${inicio}-${fim}`,
+        "Range-Unit": "items"
+      }
+    });
+
+    if (!resposta.ok) {
+      throw new Error(await resposta.text());
+    }
+
+    return {
+      dados: await resposta.json(),
+      contentRange: resposta.headers.get("content-range") || ""
+    };
+  };
+
+  const primeiroLote = await buscarLote(0, limiteLote - 1);
+  const totalInformado = Number(
+    primeiroLote.contentRange.split("/")[1]
   );
+  const dados = Array.isArray(primeiroLote.dados)
+    ? [...primeiroLote.dados]
+    : [];
+  const total = Number.isFinite(totalInformado)
+    ? totalInformado
+    : dados.length;
 
-  if (!resposta.ok) {
-    throw new Error(await resposta.text());
+  for (
+    let inicio = dados.length;
+    inicio < total;
+    inicio += limiteLote
+  ) {
+    const lote = await buscarLote(
+      inicio,
+      Math.min(inicio + limiteLote - 1, total - 1)
+    );
+
+    if (!Array.isArray(lote.dados) || !lote.dados.length) {
+      throw new Error(
+        `O Supabase retornou um lote vazio antes de carregar os ${total} registros.`
+      );
+    }
+
+    dados.push(...lote.dados);
   }
-
-  const dados = await resposta.json();
 
   atendimentos = Array.isArray(dados)
     ? [...dados]
@@ -308,11 +349,80 @@ async function excluirAtendimentoOnline(id) {
     `${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}?id=eq.${encodeURIComponent(id)}`,
     {
       method: "DELETE",
-      headers: headersSupabase()
+      headers: headersSupabase("return=representation")
     }
   );
 
   if (!resposta.ok) throw new Error(await resposta.text());
+
+  const dados = await resposta.json();
+  if (!Array.isArray(dados) || !dados.length) {
+    throw new Error(
+      "O banco não confirmou a exclusão. O registro pode não existir ou a conta não ter permissão."
+    );
+  }
+}
+
+async function excluirAtendimentosOnline(ids) {
+  const tamanhoLote = 100;
+  const excluidos = [];
+
+  for (let inicio = 0; inicio < ids.length; inicio += tamanhoLote) {
+    const lote = ids.slice(inicio, inicio + tamanhoLote);
+    const filtroIds = lote
+      .map(id => encodeURIComponent(String(id)))
+      .join(",");
+    const resposta = await fetch(
+      `${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}?id=in.(${filtroIds})`,
+      {
+        method: "DELETE",
+        headers: headersSupabase("return=representation")
+      }
+    );
+
+    if (!resposta.ok) {
+      const erro = new Error(await resposta.text());
+      erro.registrosExcluidos = excluidos;
+      throw erro;
+    }
+
+    let dados;
+    try {
+      dados = await resposta.json();
+    } catch (erroResposta) {
+      const erro = new Error(
+        "O banco não retornou a confirmação dos atendimentos excluídos."
+      );
+      erro.registrosExcluidos = excluidos;
+      throw erro;
+    }
+
+    if (!Array.isArray(dados)) {
+      const erro = new Error(
+        "O banco retornou uma confirmação inválida para a exclusão."
+      );
+      erro.registrosExcluidos = excluidos;
+      throw erro;
+    }
+
+    excluidos.push(...dados);
+    const idsRetornados = new Set(
+      dados.map(item => String(item.id))
+    );
+
+    if (
+      dados.length !== lote.length ||
+      lote.some(id => !idsRetornados.has(String(id)))
+    ) {
+      const erro = new Error(
+        "O banco não confirmou a exclusão de todos os atendimentos selecionados."
+      );
+      erro.registrosExcluidos = excluidos;
+      throw erro;
+    }
+  }
+
+  return excluidos;
 }
 
 function headersAuth(token = "") {
@@ -845,6 +955,55 @@ function atualizarCards() {
   ).length;
 
   const naoResolvidos = total - resolvidos;
+  const resumoOS = base.reduce((resumo, item) => {
+    resumo.total += 1;
+
+    if (item.teve_os === true) {
+      resumo.comOS += 1;
+    } else if (item.teve_os === false) {
+      resumo.semOS += 1;
+    } else {
+      resumo.semInformacaoOS += 1;
+    }
+
+    if (item.classificacao) {
+      resumo.avaliados += 1;
+    } else {
+      resumo.pendentes += 1;
+    }
+
+    const atendente = String(item.atendente || "").trim();
+    if (atendente) {
+      if (!resumo.porAtendente[atendente]) {
+        resumo.porAtendente[atendente] = {
+          total: 0,
+          comOS: 0,
+          semOS: 0,
+          semInformacaoOS: 0,
+          avaliados: 0,
+          pendentes: 0
+        };
+      }
+
+      const equipe = resumo.porAtendente[atendente];
+      equipe.total += 1;
+      if (item.teve_os === true) equipe.comOS += 1;
+      else if (item.teve_os === false) equipe.semOS += 1;
+      else equipe.semInformacaoOS += 1;
+      if (item.classificacao) equipe.avaliados += 1;
+      else equipe.pendentes += 1;
+    }
+
+    return resumo;
+  }, {
+    total: 0,
+    comOS: 0,
+    semOS: 0,
+    semInformacaoOS: 0,
+    avaliados: 0,
+    pendentes: 0,
+    porAtendente: {}
+  });
 
   const taxa = total
     ? Math.round((resolvidos / total) * 100)
@@ -854,6 +1013,50 @@ function atualizarCards() {
   $("totalResolvidos").textContent = resolvidos;
   $("totalNaoResolvidos").textContent = naoResolvidos;
   $("taxaResolutividade").textContent = `${taxa}%`;
+
+  $("atendimentosComOS").textContent = resumoOS.comOS;
+  $("atendimentosSemOS").textContent = resumoOS.semOS;
+  $("atendimentosAvaliados").textContent = resumoOS.avaliados;
+  $("atendimentosPendentesAvaliacao").textContent =
+    resumoOS.pendentes;
+  $("atendimentosSemInfoOS").textContent =
+    resumoOS.semInformacaoOS
+      ? `${resumoOS.semInformacaoOS} sem informação de OS`
+      : "Todos os registros têm informação de OS";
+
+  const equipeFixa = ["Guilherme", "Ronald", "Ivo", "Juarez"];
+  const nomesEquipe = [
+    ...new Set([
+      ...equipeFixa,
+      ...Object.keys(resumoOS.porAtendente)
+    ])
+  ].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const formatarLinhaEquipe = (nome, dadosEquipe) => `
+    <tr>
+      <th scope="row">${escaparHTML(nome)}</th>
+      <td>${dadosEquipe.total}</td>
+      <td>${dadosEquipe.comOS}</td>
+      <td>${dadosEquipe.semOS}</td>
+      <td>${dadosEquipe.semInformacaoOS}</td>
+      <td>${dadosEquipe.avaliados}</td>
+      <td>${dadosEquipe.pendentes}</td>
+    </tr>`;
+
+  $("resumoEquipeAtendimentos").innerHTML = nomesEquipe
+    .map(nome => formatarLinhaEquipe(
+      nome,
+      resumoOS.porAtendente[nome] || {
+        total: 0,
+        comOS: 0,
+        semOS: 0,
+        semInformacaoOS: 0,
+        avaliados: 0,
+        pendentes: 0
+      }
+    ))
+    .join("");
+  $("resumoEquipeTotal").innerHTML =
+    formatarLinhaEquipe("Total da equipe", resumoOS);
 }
 
 const REGRAS_PONTUACAO = {
@@ -1282,8 +1485,288 @@ async function excluirAtendimento(id) {
     );
 
     alert(
-      "Não foi possível excluir o atendimento do banco online."
+      `Não foi possível excluir o atendimento do banco online. ${erro.message}`
     );
+  }
+}
+
+function obterIntervaloMes(competencia) {
+  const correspondencia = /^(\d{4})-(\d{2})$/.exec(competencia);
+  if (!correspondencia) return null;
+
+  const ano = Number(correspondencia[1]);
+  const mes = Number(correspondencia[2]);
+  if (!ano || mes < 1 || mes > 12) return null;
+
+  const ultimoDia = new Date(ano, mes, 0).getDate();
+  const inicio = `${ano}-${String(mes).padStart(2, "0")}-01`;
+  const fim = `${ano}-${String(mes).padStart(2, "0")}-${String(ultimoDia).padStart(2, "0")}`;
+
+  return { inicio, fim };
+}
+
+function criarPdfAtendimentosAvaliados(registros, competencia, intervalo) {
+  const doc = new jsPDF({
+    orientation: "landscape",
+    unit: "mm",
+    format: "a4"
+  });
+  const totalPontos = registros.reduce(
+    (total, item) => total + Number(item.pontos || 0),
+    0
+  );
+  const nomeCompetencia = new Date(
+    `${intervalo.inicio}T12:00:00`
+  ).toLocaleDateString("pt-BR", {
+    month: "long",
+    year: "numeric"
+  });
+
+  doc.setFillColor(7, 17, 27);
+  doc.rect(0, 0, 297, 32, "F");
+  doc.setTextColor(255, 255, 255);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(17);
+  doc.text("5GNETT — ATENDIMENTOS AVALIADOS", 14, 14);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.setTextColor(185, 201, 216);
+  doc.text("Central de Atendimento • Relatório mensal", 14, 22);
+
+  doc.setTextColor(25, 35, 45);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(12);
+  doc.text(
+    nomeCompetencia.charAt(0).toLocaleUpperCase("pt-BR") +
+      nomeCompetencia.slice(1),
+    14,
+    43
+  );
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.setTextColor(90, 102, 115);
+  doc.text(`Período: ${formatarData(intervalo.inicio)} a ${formatarData(intervalo.fim)}`, 14, 50);
+  doc.text(`Atendimentos avaliados: ${registros.length}`, 105, 50);
+  doc.text(`Pontos atribuídos: ${totalPontos}`, 205, 50);
+
+  const linhas = registros.map(item => [
+    formatarData(item.data),
+    String(item.codigo || ""),
+    String(item.nome || ""),
+    String(item.atendente || ""),
+    String(item.cidade || ""),
+    String(item.servico || ""),
+    String(item.classificacao || ""),
+    String(Number(item.pontos || 0)),
+    String(Number(item.penalizacao || 0)),
+    item.teve_os === true
+      ? "Sim"
+      : item.teve_os === false
+        ? "Não"
+        : "Sem dado"
+  ]);
+
+  autoTable(doc, {
+    startY: 57,
+    head: [[
+      "Data",
+      "Código",
+      "Cliente",
+      "Atendente",
+      "Cidade",
+      "Serviço",
+      "Avaliação",
+      "Pontos",
+      "Penalização",
+      "OS"
+    ]],
+    body: linhas,
+    theme: "grid",
+    styles: {
+      font: "helvetica",
+      fontSize: 7.5,
+      cellPadding: 2.4,
+      textColor: [35, 45, 55],
+      lineColor: [215, 222, 230],
+      lineWidth: 0.2,
+      overflow: "linebreak"
+    },
+    headStyles: {
+      fillColor: [13, 35, 54],
+      textColor: [255, 255, 255],
+      fontStyle: "bold"
+    },
+    alternateRowStyles: {
+      fillColor: [246, 248, 250]
+    },
+    columnStyles: {
+      0: { cellWidth: 19 },
+      1: { cellWidth: 20 },
+      2: { cellWidth: 40 },
+      3: { cellWidth: 25 },
+      4: { cellWidth: 25 },
+      5: { cellWidth: 43 },
+      6: { cellWidth: 25 },
+      7: { cellWidth: 15, halign: "center" },
+      8: { cellWidth: 20, halign: "center" },
+      9: { cellWidth: 15, halign: "center" }
+    },
+    margin: { left: 10, right: 10 }
+  });
+
+  return {
+    doc,
+    nomeArquivo: `5gnett-atendimentos-avaliados-${competencia}.pdf`
+  };
+}
+
+async function gerarPdfELimparAvaliadosDoMes() {
+  if (!exigirGerencia()) return;
+
+  const status = $("statusPdfAtendimentos");
+  const botao = $("btnGerarPdfExcluirAvaliados");
+  const competencia = $("mesPdfAtendimentos").value;
+  const intervalo = obterIntervaloMes(competencia);
+
+  if (!intervalo) {
+    alert("Selecione um mês válido para gerar o relatório.");
+    return;
+  }
+
+  if (!bancoOnline) {
+    alert("Conecte-se ao banco online antes de excluir atendimentos.");
+    return;
+  }
+
+  const base =
+    atendimentosAnaliticos.length || !atendimentos.length
+      ? atendimentosAnaliticos
+      : atendimentos;
+  const registros = base
+    .filter(item =>
+      item.classificacao &&
+      item.data >= intervalo.inicio &&
+      item.data <= intervalo.fim
+    )
+    .sort((a, b) =>
+      String(a.data).localeCompare(String(b.data)) ||
+      String(a.nome || "").localeCompare(String(b.nome || ""), "pt-BR")
+    );
+
+  if (!registros.length) {
+    alert("Não há atendimentos avaliados nesse mês.");
+    return;
+  }
+
+  const ids = registros.map(item => item.id);
+  if (ids.some(id => id === null || id === undefined)) {
+    alert(
+      "Há atendimentos sem identificador no banco. Nenhum PDF foi gerado e nada foi excluído."
+    );
+    return;
+  }
+
+  const idsUnicos = new Set(ids.map(String));
+  if (idsUnicos.size !== ids.length) {
+    alert(
+      "A lista contém identificadores repetidos. Atualize os dados antes de continuar."
+    );
+    return;
+  }
+
+  let pdfGerado = false;
+  if (botao) {
+    botao.disabled = true;
+    botao.textContent = "Gerando PDF...";
+  }
+
+  try {
+    const { doc, nomeArquivo } = criarPdfAtendimentosAvaliados(
+      registros,
+      competencia,
+      intervalo
+    );
+    doc.save(nomeArquivo);
+    pdfGerado = true;
+
+    const confirmado = confirm(
+      `O PDF de ${registros.length} atendimentos avaliados foi gerado. ` +
+      `Deseja agora excluir permanentemente esses ${registros.length} registros ` +
+      `de ${formatarData(intervalo.inicio)} a ${formatarData(intervalo.fim)} do banco?`
+    );
+
+    if (!confirmado) {
+      if (status) {
+        status.textContent =
+          "PDF baixado. Os atendimentos foram mantidos no sistema.";
+      }
+      return;
+    }
+
+    if (botao) botao.textContent = "Excluindo atendimentos...";
+    if (status) {
+      status.textContent =
+        "PDF baixado. Excluindo os registros avaliados do mês...";
+    }
+
+    await excluirAtendimentosOnline(ids);
+    const idsRemovidos = new Set(ids.map(String));
+    const manterRegistros = lista =>
+      lista.filter(item => !idsRemovidos.has(String(item.id)));
+
+    atendimentos = manterRegistros(atendimentos);
+    atendimentosAnaliticos = manterRegistros(atendimentosAnaliticos);
+    atendimentosPagina = manterRegistros(atendimentosPagina);
+    salvarBackupLocal();
+    atualizarTela();
+    atualizarRelatorios();
+    atualizarBonificacao();
+    atualizarPainelEquipe();
+    await carregarPaginaAtendimentosServidor();
+
+    if (status) {
+      status.textContent =
+        `PDF baixado e ${registros.length} atendimentos avaliados excluídos.`;
+    }
+  } catch (erro) {
+    console.error(
+      "Erro ao gerar PDF ou excluir atendimentos avaliados do mês:",
+      erro
+    );
+
+    let sincronizado = true;
+    try {
+      await carregarAtendimentosOnline();
+    } catch (erroSincronizacao) {
+      sincronizado = false;
+      console.error(
+        "Não foi possível sincronizar a lista após a exclusão mensal:",
+        erroSincronizacao
+      );
+    }
+
+    const parcialmenteExcluidos =
+      Array.isArray(erro.registrosExcluidos)
+        ? erro.registrosExcluidos.length
+        : 0;
+    const mensagem = pdfGerado
+      ? `O PDF foi gerado, mas a exclusão não foi concluída. ` +
+        (parcialmenteExcluidos
+          ? `O banco confirmou ${parcialmenteExcluidos} exclusões parciais. `
+          : "") +
+        (sincronizado
+          ? "A lista foi atualizada com o estado atual do banco. "
+          : "Atualize a página para conferir o estado atual dos registros. ") +
+        erro.message
+      : `Não foi possível gerar o PDF. Nenhum atendimento foi excluído. ${erro.message}`;
+
+    if (status) status.textContent = mensagem;
+    alert(mensagem);
+  } finally {
+    if (botao) {
+      botao.disabled = false;
+      botao.textContent = "Gerar PDF e limpar mês";
+    }
   }
 }
 
@@ -1630,6 +2113,15 @@ $("btnLimpar").addEventListener("click", () => {
   paginaAtendimentosAtual = 1;
   carregarPaginaAtendimentosServidor();
 });
+
+if ($("mesPdfAtendimentos")) {
+  $("mesPdfAtendimentos").value = hojeISO().slice(0, 7);
+}
+
+$("btnGerarPdfExcluirAvaliados")?.addEventListener(
+  "click",
+  gerarPdfELimparAvaliadosDoMes
+);
 
 function mostrarDataAtual() {
   $("dataAtual").textContent =

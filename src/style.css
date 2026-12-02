@@ -13390,3 +13390,775 @@ body.tema-claro .historico-competencia-v1 button[onclick*="baixar"] {
   width: 6% !important;
   text-align: center;
 }
+
+#paginaAtendimentos .atendimento-pdf-lote {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px 20px;
+  margin-top: 14px;
+  padding: 15px 16px;
+  border: 1px solid rgba(255, 190, 96, .22);
+  border-radius: 10px;
+  background: linear-gradient(110deg, rgba(255, 181, 74, .055), rgba(255, 255, 255, .018));
+}
+
+#paginaAtendimentos .atendimento-pdf-lote-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+#paginaAtendimentos .atendimento-pdf-lote-copy > span {
+  color: #e8ad58;
+  font-size: 8px;
+  font-weight: 850;
+  letter-spacing: 1.2px;
+}
+
+#paginaAtendimentos .atendimento-pdf-lote-copy > strong {
+  color: #f0f5f9;
+  font-size: 13px;
+}
+
+#paginaAtendimentos .atendimento-pdf-lote-copy > small {
+  max-width: 580px;
+  color: #91a1af;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+#paginaAtendimentos .atendimento-pdf-lote-acoes {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+#paginaAtendimentos .atendimento-pdf-lote-acoes label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+#paginaAtendimentos #mesPdfAtendimentos {
+  height: 38px;
+  min-width: 145px;
+  padding: 0 10px;
+  border: 1px solid rgba(126, 158, 187, .3);
+  border-radius: 8px;
+  outline: none;
+  background: rgba(3, 12, 20, .8);
+  color: #e8f1f8;
+  color-scheme: dark;
+  font: inherit;
+  font-size: 11px;
+}
+
+#paginaAtendimentos #mesPdfAtendimentos:focus {
+  border-color: #e8ad58;
+  box-shadow: 0 0 0 3px rgba(232, 173, 88, .12);
+}
+
+#paginaAtendimentos .btn-pdf-limpar-atendimentos {
+  min-height: 38px;
+  padding: 0 13px;
+  border: 1px solid rgba(255, 111, 121, .43);
+  border-radius: 8px;
+  background: linear-gradient(180deg, #a83b45, #852c36);
+  color: #fff5f5;
+  font-size: 10px;
+  font-weight: 800;
+  transition: filter .16s ease, transform .16s ease;
+}
+
+#paginaAtendimentos .btn-pdf-limpar-atendimentos:hover:not(:disabled) {
+  filter: brightness(1.12);
+  transform: translateY(-1px);
+}
+
+#paginaAtendimentos .btn-pdf-limpar-atendimentos:disabled {
+  cursor: wait;
+  opacity: .68;
+}
+
+#paginaAtendimentos .atendimento-pdf-lote-status {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #91a1af;
+  font-size: 9px;
+}
+
+body.tema-claro #paginaAtendimentos .atendimento-pdf-lote {
+  border-color: #ead9bd;
+  background: linear-gradient(110deg, #fffaf1, #ffffff);
+}
+
+body.tema-claro #paginaAtendimentos .atendimento-pdf-lote-copy > span {
+  color: #9a6b1b;
+}
+
+body.tema-claro #paginaAtendimentos .atendimento-pdf-lote-copy > strong {
+  color: #183149;
+}
+
+body.tema-claro #paginaAtendimentos .atendimento-pdf-lote-copy > small,
+body.tema-claro #paginaAtendimentos .atendimento-pdf-lote-status {
+  color: #6b7d8e;
+}
+
+body.tema-claro #paginaAtendimentos #mesPdfAtendimentos {
+  border-color: #d3dee7;
+  background: #ffffff;
+  color: #183149;
+  color-scheme: light;
+}
+
+@media (max-width: 760px) {
+  #paginaAtendimentos .atendimento-pdf-lote {
+    grid-template-columns: 1fr;
+  }
+
+  #paginaAtendimentos .atendimento-pdf-lote-acoes {
+    align-items: stretch;
+    flex-wrap: wrap;
+  }
+
+  #paginaAtendimentos .atendimento-pdf-lote-acoes > * {
+    flex: 1 1 170px;
+  }
+
+  #paginaAtendimentos .atendimento-pdf-lote-status {
+    grid-column: 1;
+  }
+}
+
+/* Resumo dos atendimentos e desempenho por pessoa */
+#paginaAtendimentos .atendimento-insights {
+  margin: 8px 0 20px;
+  padding: 18px;
+  border: 1px solid rgba(104, 151, 190, .22);
+  border-radius: 14px;
+  background:
+    radial-gradient(ellipse at 8% 0%, rgba(13, 135, 255, .13), transparent 38%),
+    linear-gradient(145deg, rgba(10, 23, 35, .97), rgba(7, 14, 21, .98));
+  box-shadow: 0 16px 36px rgba(0, 0, 0, .2);
+}
+
+#paginaAtendimentos .atendimento-insights-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 15px;
+}
+
+#paginaAtendimentos .atendimento-insights-kicker {
+  color: #57a9f6;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 1.5px;
+}
+
+#paginaAtendimentos .atendimento-insights-head h3 {
+  margin-top: 4px;
+  color: #edf5fc;
+  font-size: 18px;
+  letter-spacing: -.3px;
+}
+
+#paginaAtendimentos .atendimento-os-observacao {
+  color: #93a6b8;
+  font-size: 10px;
+  text-align: right;
+}
+
+#paginaAtendimentos .atendimento-insights-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+#paginaAtendimentos .atendimento-insight-card {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-height: 84px;
+  padding: 14px 16px;
+  border: 1px solid rgba(126, 158, 187, .17);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .035);
+}
+
+#paginaAtendimentos .atendimento-insight-card span {
+  color: #91a5b8;
+  font-size: 10px;
+  font-weight: 650;
+}
+
+#paginaAtendimentos .atendimento-insight-card strong {
+  color: #f3f8fc;
+  font-size: 25px;
+  line-height: 1;
+  letter-spacing: -.6px;
+}
+
+#paginaAtendimentos .atendimento-insight-card.os strong {
+  color: #5daeff;
+}
+
+#paginaAtendimentos .atendimento-insight-card.sem-os strong {
+  color: #f5bb55;
+}
+
+#paginaAtendimentos .atendimento-insight-card.avaliado strong {
+  color: #35d69a;
+}
+
+#paginaAtendimentos .atendimento-insight-card.pendente strong {
+  color: #ff8290;
+}
+
+#paginaAtendimentos .atendimento-equipe-tabela-wrap {
+  overflow-x: auto;
+  border: 1px solid rgba(126, 158, 187, .14);
+  border-radius: 9px;
+}
+
+#paginaAtendimentos .atendimento-equipe-tabela {
+  width: 100%;
+  min-width: 650px;
+  border-collapse: collapse;
+  text-align: right;
+}
+
+#paginaAtendimentos .atendimento-equipe-tabela th,
+#paginaAtendimentos .atendimento-equipe-tabela td {
+  padding: 10px 13px;
+  border-bottom: 1px solid rgba(126, 158, 187, .12);
+  color: #bac8d5;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+#paginaAtendimentos .atendimento-equipe-tabela thead th {
+  color: #7f95a8;
+  background: rgba(255, 255, 255, .035);
+  font-size: 8px;
+  font-weight: 850;
+  letter-spacing: .65px;
+  text-transform: uppercase;
+}
+
+#paginaAtendimentos .atendimento-equipe-tabela th:first-child,
+#paginaAtendimentos .atendimento-equipe-tabela td:first-child {
+  text-align: left;
+}
+
+#paginaAtendimentos .atendimento-equipe-tabela tbody th {
+  color: #edf5fc;
+  font-weight: 750;
+}
+
+#paginaAtendimentos .atendimento-equipe-tabela tfoot th,
+#paginaAtendimentos .atendimento-equipe-tabela tfoot td {
+  border-bottom: 0;
+  color: #f1c95d;
+  font-weight: 850;
+}
+
+body.tema-claro #paginaAtendimentos .atendimento-insights {
+  border-color: #d7e4ee;
+  background:
+    radial-gradient(ellipse at 8% 0%, rgba(22, 136, 248, .08), transparent 38%),
+    linear-gradient(145deg, #ffffff, #f7fafd);
+  box-shadow: 0 12px 28px rgba(31, 56, 82, .07);
+}
+
+body.tema-claro #paginaAtendimentos .atendimento-insights-kicker {
+  color: #1674bd;
+}
+
+body.tema-claro #paginaAtendimentos .atendimento-insights-head h3 {
+  color: #10263b;
+}
+
+body.tema-claro #paginaAtendimentos .atendimento-os-observacao {
+  color: #718398;
+}
+
+body.tema-claro #paginaAtendimentos .atendimento-insight-card {
+  border-color: #e0e8ef;
+  background: rgba(255, 255, 255, .85);
+}
+
+body.tema-claro #paginaAtendimentos .atendimento-insight-card span {
+  color: #667b90;
+}
+
+body.tema-claro #paginaAtendimentos .atendimento-insight-card strong {
+  color: #10263b;
+}
+
+body.tema-claro #paginaAtendimentos .atendimento-equipe-tabela-wrap {
+  border-color: #e0e8ef;
+}
+
+body.tema-claro #paginaAtendimentos .atendimento-equipe-tabela th,
+body.tema-claro #paginaAtendimentos .atendimento-equipe-tabela td {
+  border-bottom-color: #e7edf2;
+  color: #52677b;
+}
+
+body.tema-claro #paginaAtendimentos .atendimento-equipe-tabela thead th {
+  color: #62788d;
+  background: #f2f6f9;
+}
+
+body.tema-claro #paginaAtendimentos .atendimento-equipe-tabela tbody th {
+  color: #183149;
+}
+
+body.tema-claro #paginaAtendimentos .atendimento-equipe-tabela tfoot th,
+body.tema-claro #paginaAtendimentos .atendimento-equipe-tabela tfoot td {
+  color: #8c6b00;
+}
+
+@media (max-width: 760px) {
+  #paginaAtendimentos .atendimento-insights {
+    padding: 14px;
+  }
+
+  #paginaAtendimentos .atendimento-insights-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 420px) {
+  #paginaAtendimentos .atendimento-insights-head {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  #paginaAtendimentos .atendimento-os-observacao {
+    text-align: left;
+  }
+}
+
+/* IDENTIDADE VISUAL — AZUL CLARO TECNOLÓGICO */
+body.tema-claro {
+  --bg: #edf6ff;
+  --sidebar: #f8fbff;
+  --panel: #ffffff;
+  --panel-strong: #f7fbff;
+  --border: #d7e8f6;
+  --border-soft: #e4eff8;
+  --text: #102b45;
+  --muted: #627b92;
+  --blue: #1688f8;
+  --green: #0eaa7a;
+  --red: #e24c62;
+  --gold: #1688f8;
+  --shadow: 0 14px 36px rgba(38, 91, 137, .09);
+  background:
+    radial-gradient(ellipse at 76% 0%, rgba(84, 177, 255, .18), transparent 34%),
+    radial-gradient(ellipse at 12% 78%, rgba(103, 199, 255, .10), transparent 30%),
+    linear-gradient(135deg, #f3f9ff 0%, #eaf4fd 52%, #f6faff 100%) !important;
+  background-attachment: fixed !important;
+  color: #102b45 !important;
+}
+
+body.tema-claro .app {
+  background: transparent !important;
+}
+
+body.tema-claro .sidebar {
+  background: linear-gradient(180deg, rgba(251, 253, 255, .98), rgba(239, 247, 255, .98)) !important;
+  border-right: 1px solid #d5e7f5 !important;
+  box-shadow: 12px 0 34px rgba(40, 92, 136, .07) !important;
+}
+
+body.tema-claro .logo h1,
+body.tema-claro .sidebar-footer strong {
+  color: #123652 !important;
+}
+
+body.tema-claro .logo span,
+body.tema-claro .sidebar-footer,
+body.tema-claro .sidebar-footer-profissional-v2 span,
+body.tema-claro .sidebar-footer-marca-v3 span {
+  color: #69839a !important;
+}
+
+body.tema-claro .logo-marca-v2 {
+  border-color: #b8daf4 !important;
+  box-shadow: 0 7px 20px rgba(36, 132, 205, .14) !important;
+}
+
+body.tema-claro .menu {
+  gap: 7px;
+}
+
+body.tema-claro .menu-item {
+  border: 1px solid transparent !important;
+  border-radius: 11px !important;
+  color: #4c6880 !important;
+  transition: background .18s ease, border-color .18s ease, transform .18s ease;
+}
+
+body.tema-claro .menu-item:hover {
+  transform: translateX(2px);
+  background: #eaf5ff !important;
+  border-color: #d3e9f9 !important;
+  color: #164b78 !important;
+}
+
+body.tema-claro .menu-item.active,
+body.tema-claro .menu-item.ativo {
+  background: linear-gradient(105deg, #dcefff, #f0f8ff) !important;
+  border-color: #b9dcf5 !important;
+  color: #0d4c82 !important;
+  box-shadow: inset 3px 0 0 #1688f8, 0 5px 15px rgba(41, 126, 191, .07) !important;
+}
+
+body.tema-claro .main {
+  background: transparent !important;
+}
+
+body.tema-claro .topbar,
+body.tema-claro .topbar-corporativa {
+  background: rgba(250, 253, 255, .88) !important;
+  border: 1px solid #d9eaf7 !important;
+  border-top: 0 !important;
+  border-radius: 0 0 16px 16px !important;
+  box-shadow: 0 9px 28px rgba(39, 93, 139, .065) !important;
+  backdrop-filter: blur(14px);
+}
+
+body.tema-claro .btn-tema,
+body.tema-claro .search-box,
+body.tema-claro .busca-global {
+  border: 1px solid #cfe3f3 !important;
+  border-radius: 11px !important;
+  background: rgba(244, 250, 255, .95) !important;
+  color: #285577 !important;
+  box-shadow: 0 4px 14px rgba(37, 97, 145, .05) !important;
+}
+
+body.tema-claro .search-box input,
+body.tema-claro .busca-global input {
+  color: #153a57 !important;
+}
+
+body.tema-claro .search-box input::placeholder,
+body.tema-claro .busca-global input::placeholder {
+  color: #8299ad !important;
+}
+
+body.tema-claro .dashboard-hero,
+body.tema-claro .pagina-app > .page-header {
+  position: relative;
+  overflow: hidden;
+  padding: 25px 26px !important;
+  border: 1px solid #d4e7f6 !important;
+  border-radius: 17px !important;
+  background:
+    radial-gradient(ellipse at 92% 10%, rgba(63, 165, 239, .13), transparent 32%),
+    linear-gradient(115deg, rgba(255, 255, 255, .97), rgba(240, 248, 255, .93)) !important;
+  box-shadow: 0 12px 30px rgba(38, 91, 137, .06) !important;
+}
+
+body.tema-claro .dashboard-hero::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 34%;
+  height: 100%;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(47, 133, 195, .055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(47, 133, 195, .055) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: linear-gradient(90deg, transparent, #000);
+}
+
+body.tema-claro .dashboard-hero-copy,
+body.tema-claro .dashboard-hero-actions {
+  position: relative;
+  z-index: 1;
+}
+
+body.tema-claro .dashboard-hero h2,
+body.tema-claro .page-header h2 {
+  color: #102f4c !important;
+  text-shadow: none !important;
+}
+
+body.tema-claro .dashboard-eyebrow,
+body.tema-claro .page-eyebrow,
+body.tema-claro .workspace-kicker {
+  color: #2582c2 !important;
+}
+
+body.tema-claro .dashboard-hero p,
+body.tema-claro .page-header p {
+  color: #627d94 !important;
+  text-shadow: none !important;
+}
+
+body.tema-claro .data-atual {
+  border: 1px solid #d4e5f2 !important;
+  border-radius: 10px !important;
+  background: #f7fbff !important;
+  color: #315773 !important;
+}
+
+body.tema-claro .dashboard-kpis {
+  gap: 13px !important;
+  margin-top: 18px !important;
+}
+
+body.tema-claro .dashboard-kpis .kpi-card,
+body.tema-claro .card,
+body.tema-claro .workspace-panel,
+body.tema-claro .config-card,
+body.tema-claro .config-secao-v2 {
+  border: 1px solid #d9e9f6 !important;
+  border-radius: 14px !important;
+  background: linear-gradient(150deg, #ffffff, #f7fbff) !important;
+  box-shadow: 0 10px 26px rgba(36, 86, 129, .065) !important;
+}
+
+body.tema-claro .dashboard-kpis .kpi-card {
+  min-height: 132px;
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+
+body.tema-claro .dashboard-kpis .kpi-card:hover,
+body.tema-claro .workspace-panel:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 15px 30px rgba(36, 86, 129, .10) !important;
+}
+
+body.tema-claro .dashboard-kpis .kpi-card:nth-child(1) {
+  border-top: 3px solid #1688f8 !important;
+}
+
+body.tema-claro .dashboard-kpis .kpi-card:nth-child(2) {
+  border-top: 3px solid #12b78a !important;
+}
+
+body.tema-claro .dashboard-kpis .kpi-card:nth-child(3) {
+  border-top: 3px solid #e96578 !important;
+}
+
+body.tema-claro .dashboard-kpis .kpi-card:nth-child(4) {
+  border-top: 3px solid #43a9ed !important;
+}
+
+body.tema-claro .kpi-conteudo span,
+body.tema-claro .card span {
+  color: #5f7890 !important;
+}
+
+body.tema-claro .kpi-conteudo strong,
+body.tema-claro .card strong {
+  color: #123652 !important;
+}
+
+body.tema-claro .kpi-conteudo small {
+  color: #8196a9 !important;
+}
+
+body.tema-claro .workspace-head h3,
+body.tema-claro .workspace-panel h3 {
+  color: #153b59 !important;
+}
+
+body.tema-claro .workspace-action {
+  border: 1px solid #d7e8f4 !important;
+  border-radius: 11px !important;
+  background: #f8fbff !important;
+  color: #1a4769 !important;
+}
+
+body.tema-claro .workspace-action:hover {
+  border-color: #9dcdf0 !important;
+  background: #edf7ff !important;
+  box-shadow: 0 8px 18px rgba(34, 127, 192, .09);
+}
+
+body.tema-claro .filtros,
+body.tema-claro .filtros-operacionais,
+body.tema-claro .filtros-bonificacao,
+body.tema-claro .filtros-relatorios {
+  border: 1px solid #d6e7f4 !important;
+  border-radius: 13px !important;
+  background: linear-gradient(135deg, #f5faff, #eaf5fd) !important;
+  box-shadow: 0 9px 22px rgba(39, 89, 130, .055) !important;
+}
+
+body.tema-claro input:not([type="checkbox"]):not([type="radio"]),
+body.tema-claro select,
+body.tema-claro textarea {
+  border-color: #cddfeb !important;
+  border-radius: 8px !important;
+  background-color: #ffffff !important;
+  color: #173a56 !important;
+}
+
+body.tema-claro input:focus,
+body.tema-claro select:focus,
+body.tema-claro textarea:focus {
+  border-color: #63b2ed !important;
+  box-shadow: 0 0 0 3px rgba(40, 148, 224, .13) !important;
+}
+
+body.tema-claro .btn-novo,
+body.tema-claro .btn-filtrar,
+body.tema-claro #btnFiltrar,
+body.tema-claro .dashboard-cta {
+  border: 1px solid #1381df !important;
+  border-radius: 10px !important;
+  background: linear-gradient(135deg, #269cf4, #117bd4) !important;
+  color: #ffffff !important;
+  box-shadow: 0 8px 18px rgba(20, 119, 196, .20) !important;
+  transition: transform .16s ease, box-shadow .16s ease, filter .16s ease;
+}
+
+body.tema-claro .btn-novo:hover,
+body.tema-claro .btn-filtrar:hover,
+body.tema-claro #btnFiltrar:hover,
+body.tema-claro .dashboard-cta:hover {
+  transform: translateY(-1px);
+  filter: saturate(1.08);
+  box-shadow: 0 11px 22px rgba(20, 119, 196, .25) !important;
+}
+
+body.tema-claro .btn-limpar {
+  border: 1px solid #d0e0ec !important;
+  border-radius: 9px !important;
+  background: #f7fbff !important;
+  color: #48677f !important;
+}
+
+body.tema-claro .section-header h3 {
+  color: #153a56 !important;
+}
+
+body.tema-claro .table-container {
+  overflow: auto;
+  border: 1px solid #d8e7f2 !important;
+  border-radius: 13px !important;
+  background: #ffffff !important;
+  box-shadow: 0 10px 26px rgba(34, 82, 122, .06) !important;
+}
+
+body.tema-claro .table-container thead,
+body.tema-claro .table-container thead tr,
+body.tema-claro .table-container th {
+  background: #eaf4fc !important;
+  color: #3e617d !important;
+  border-color: #d8e7f2 !important;
+}
+
+body.tema-claro .table-container td {
+  border-color: #e6eff6 !important;
+  color: #435d73 !important;
+}
+
+body.tema-claro .table-container tbody tr,
+body.tema-claro .table-container tbody tr:nth-child(even) {
+  background: #ffffff !important;
+}
+
+body.tema-claro .table-container tbody tr:nth-child(even) {
+  background: #f7fbfe !important;
+}
+
+body.tema-claro .table-container tbody tr:hover {
+  background: #edf7ff !important;
+}
+
+body.tema-claro .modal-content {
+  border: 1px solid #cfe2f0 !important;
+  border-radius: 17px !important;
+  background: linear-gradient(145deg, #ffffff, #f3f9fe) !important;
+  color: #153650 !important;
+  box-shadow: 0 24px 70px rgba(17, 47, 72, .24) !important;
+}
+
+body.tema-claro .modal-header {
+  border-bottom-color: #deebf5 !important;
+}
+
+body.tema-claro .modal-content label,
+body.tema-claro .modal-content p,
+body.tema-claro .modal-content span {
+  color: #5d758a;
+}
+
+body.tema-claro footer {
+  border-top-color: #d7e6f1 !important;
+  color: #71879a !important;
+}
+
+body.tema-claro #paginaAtendimentos .atendimento-insights {
+  border-color: #cfe4f4;
+  background:
+    radial-gradient(ellipse at 10% 0%, rgba(68, 166, 235, .10), transparent 40%),
+    linear-gradient(145deg, #ffffff, #f3f9ff);
+  box-shadow: 0 12px 30px rgba(38, 91, 137, .07);
+}
+
+body.tema-claro #paginaAtendimentos .atendimento-insights-kicker,
+body.tema-claro #paginaAtendimentos .atendimento-insight-card.sem-os strong,
+body.tema-claro #paginaAtendimentos .atendimento-equipe-tabela tfoot th,
+body.tema-claro #paginaAtendimentos .atendimento-equipe-tabela tfoot td {
+  color: #1681cb;
+}
+
+body.tema-claro #paginaAtendimentos .atendimento-equipe-tabela thead th {
+  background: #eaf4fc;
+}
+
+body.tema-claro #paginaAtendimentos .atendimento-pdf-lote {
+  border-color: #cfe4f3;
+  background: linear-gradient(110deg, #eff8ff, #ffffff);
+}
+
+body.tema-claro #paginaAtendimentos .atendimento-pdf-lote-copy > span {
+  color: #1b7bb8;
+}
+
+body.tema-claro #paginaAtendimentos .atendimento-pdf-lote-copy > strong {
+  color: #143b59;
+}
+
+body.tema-claro #paginaAtendimentos .atendimento-pdf-lote-copy > small,
+body.tema-claro #paginaAtendimentos .atendimento-pdf-lote-status {
+  color: #658096;
+}
+
+body.tema-claro #paginaAtendimentos #mesPdfAtendimentos {
+  border-color: #c9deed;
+  background: #ffffff;
+  color: #173a56;
+}
+
+@media (max-width: 760px) {
+  body.tema-claro .dashboard-hero,
+  body.tema-claro .pagina-app > .page-header {
+    padding: 19px !important;
+    border-radius: 13px !important;
+  }
+
+  body.tema-claro .dashboard-kpis {
+    gap: 10px !important;
+  }
+}

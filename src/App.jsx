@@ -630,6 +630,95 @@ export default function App() {
               </button>
             </section>
 
+            <section
+              className="atendimento-insights"
+              aria-label="Indicadores dos atendimentos"
+            >
+              <div className="atendimento-insights-head">
+                <div>
+                  <span className="atendimento-insights-kicker">
+                    ACOMPANHAMENTO OPERACIONAL
+                  </span>
+                  <h3>Resumo da equipe</h3>
+                </div>
+                <span
+                  className="atendimento-os-observacao"
+                  id="atendimentosSemInfoOS"
+                >
+                  --
+                </span>
+              </div>
+
+              <div className="atendimento-insights-kpis">
+                <article className="atendimento-insight-card os">
+                  <span>Com ordem de serviço</span>
+                  <strong id="atendimentosComOS">0</strong>
+                </article>
+                <article className="atendimento-insight-card sem-os">
+                  <span>Sem ordem de serviço</span>
+                  <strong id="atendimentosSemOS">0</strong>
+                </article>
+                <article className="atendimento-insight-card avaliado">
+                  <span>Avaliados</span>
+                  <strong id="atendimentosAvaliados">0</strong>
+                </article>
+                <article className="atendimento-insight-card pendente">
+                  <span>Pendentes de avaliação</span>
+                  <strong id="atendimentosPendentesAvaliacao">0</strong>
+                </article>
+              </div>
+
+              <div className="atendimento-equipe-tabela-wrap">
+                <table className="atendimento-equipe-tabela">
+                  <thead>
+                    <tr>
+                      <th scope="col">Equipe</th>
+                      <th scope="col">Total</th>
+                      <th scope="col">Com OS</th>
+                      <th scope="col">Sem OS</th>
+                      <th scope="col">Sem info.</th>
+                      <th scope="col">Avaliados</th>
+                      <th scope="col">Pendentes</th>
+                    </tr>
+                  </thead>
+                  <tbody id="resumoEquipeAtendimentos"></tbody>
+                  <tfoot id="resumoEquipeTotal"></tfoot>
+                </table>
+              </div>
+
+              <div className="atendimento-pdf-lote">
+                <div className="atendimento-pdf-lote-copy">
+                  <span>EXPORTAÇÃO MENSAL</span>
+                  <strong>PDF dos atendimentos avaliados</strong>
+                  <small>
+                    Depois do download, você confirma se deseja excluir
+                    permanentemente esses registros do banco.
+                  </small>
+                </div>
+                <div className="atendimento-pdf-lote-acoes">
+                  <label htmlFor="mesPdfAtendimentos">
+                    Mês de referência
+                  </label>
+                  <input id="mesPdfAtendimentos" type="month" />
+                  <button
+                    className="btn-pdf-limpar-atendimentos"
+                    id="btnGerarPdfExcluirAvaliados"
+                    type="button"
+                  >
+                    Gerar PDF e limpar mês
+                  </button>
+                </div>
+                <p
+                  className="atendimento-pdf-lote-status"
+                  id="statusPdfAtendimentos"
+                  role="status"
+                  aria-live="polite"
+                >
+                  Somente atendimentos avaliados do mês selecionado serão incluídos.
+                </p>
+              </div>
+            </section>
+
             <section className="filtros filtros-operacionais">
               <div className="campo">
                 <label>

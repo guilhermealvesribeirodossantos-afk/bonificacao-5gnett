@@ -1768,7 +1768,7 @@ function criarPdfAtendimentosAvaliados(registros, competencia, intervalo) {
   };
 }
 
-async function gerarPdfELimparAvaliadosDoMes() {
+async function gerarPdfELimparMes() {
   if (!exigirGerencia()) return;
 
   const status = $("statusPdfAtendimentos");
@@ -1790,27 +1790,32 @@ async function gerarPdfELimparAvaliadosDoMes() {
     atendimentosAnaliticos.length || !atendimentos.length
       ? atendimentosAnaliticos
       : atendimentos;
-  const registros = base
+  const registrosMes = base
     .filter(item =>
-      atendimentoPodePontuar(item) &&
-      item.classificacao &&
       item.data >= intervalo.inicio &&
       item.data <= intervalo.fim
+    );
+  const registrosAvaliados = registrosMes
+    .filter(item =>
+      atendimentoPodePontuar(item) &&
+      item.classificacao
     )
     .sort((a, b) =>
       String(a.data).localeCompare(String(b.data)) ||
       String(a.nome || "").localeCompare(String(b.nome || ""), "pt-BR")
     );
 
-  if (!registros.length) {
-    alert("Não há atendimentos avaliados nesse mês.");
+  if (!registrosAvaliados.length) {
+    alert(
+      "Não há atendimentos avaliados nesse mês para gerar o PDF. Nenhum atendimento foi excluído."
+    );
     return;
   }
 
-  const ids = registros.map(item => item.id);
+  const ids = registrosMes.map(item => item.id);
   if (ids.some(id => id === null || id === undefined)) {
     alert(
-      "Há atendimentos sem identificador no banco. Nenhum PDF foi gerado e nada foi excluído."
+      "Há atendimentos do mês sem identificador no banco. Nenhum PDF foi gerado e nada foi excluído."
     );
     return;
   }
@@ -1831,23 +1836,30 @@ async function gerarPdfELimparAvaliadosDoMes() {
 
   try {
     const { doc, nomeArquivo } = criarPdfAtendimentosAvaliados(
-      registros,
+      registrosAvaliados,
       competencia,
       intervalo
     );
     doc.save(nomeArquivo);
     pdfGerado = true;
 
+    const registrosForaDoPdf =
+      registrosMes.length - registrosAvaliados.length;
+    const avisoRegistrosForaDoPdf = registrosForaDoPdf
+      ? ` Também serão removidos ${registrosForaDoPdf} atendimentos fora do PDF, ` +
+        "inclusive os não avaliados e parcialmente resolvidos."
+      : " Todos os atendimentos do mês estão incluídos no PDF.";
     const confirmado = confirm(
-      `O PDF de ${registros.length} atendimentos avaliados foi gerado. ` +
-      `Deseja agora excluir permanentemente esses ${registros.length} registros ` +
-      `de ${formatarData(intervalo.inicio)} a ${formatarData(intervalo.fim)} do banco?`
+      `O PDF de ${registrosAvaliados.length} atendimentos avaliados foi gerado. ` +
+      `Deseja excluir permanentemente todos os ${registrosMes.length} atendimentos ` +
+      `de ${formatarData(intervalo.inicio)} a ${formatarData(intervalo.fim)} do banco?` +
+      avisoRegistrosForaDoPdf
     );
 
     if (!confirmado) {
       if (status) {
         status.textContent =
-          "PDF baixado. Os atendimentos foram mantidos no sistema.";
+          "PDF baixado. Os atendimentos do mês foram mantidos no sistema.";
       }
       return;
     }
@@ -1855,10 +1867,10 @@ async function gerarPdfELimparAvaliadosDoMes() {
     if (botao) botao.textContent = "Excluindo atendimentos...";
     if (status) {
       status.textContent =
-        "PDF baixado. Excluindo os registros avaliados do mês...";
+        "PDF baixado. Excluindo todos os atendimentos do mês...";
     }
 
-    await arquivarPontosAtendimentosOnline(registros);
+    await arquivarPontosAtendimentosOnline(registrosAvaliados);
     await excluirAtendimentosOnline(ids);
     const idsRemovidos = new Set(ids.map(String));
     const manterRegistros = lista =>
@@ -1876,11 +1888,12 @@ async function gerarPdfELimparAvaliadosDoMes() {
 
     if (status) {
       status.textContent =
-        `PDF baixado e ${registros.length} atendimentos avaliados excluídos.`;
+        `PDF baixado e ${registrosMes.length} atendimentos do mês excluídos. ` +
+        `${registrosAvaliados.length} avaliados foram incluídos no PDF.`;
     }
   } catch (erro) {
     console.error(
-      "Erro ao gerar PDF ou excluir atendimentos avaliados do mês:",
+      "Erro ao gerar PDF ou excluir atendimentos do mês:",
       erro
     );
 
@@ -2280,7 +2293,7 @@ if ($("mesPdfAtendimentos")) {
 
 $("btnGerarPdfExcluirAvaliados")?.addEventListener(
   "click",
-  gerarPdfELimparAvaliadosDoMes
+  gerarPdfELimparMes
 );
 
 function mostrarDataAtual() {

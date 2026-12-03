@@ -2766,7 +2766,7 @@ export default function App() {
               </h2>
 
               <p>
-                Classifique a complexidade e aplique penalização quando necessário.
+                Apenas atendimentos resolvidos internamente recebem pontos.
               </p>
             </div>
 

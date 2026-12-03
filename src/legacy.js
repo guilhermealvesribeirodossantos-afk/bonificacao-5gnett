@@ -380,8 +380,8 @@ async function arquivarPontosAtendimentosOnline(registros) {
     atendimento_id: String(item.id),
     atendente: String(item.atendente || "").trim(),
     data: String(item.data || "").slice(0, 10),
-    pontos: Number(item.pontos || 0),
-    penalizacao: Number(item.penalizacao || 0)
+    pontos: pontosDoAtendimento(item),
+    penalizacao: penalizacaoDoAtendimento(item)
   }));
 
   if (
@@ -1058,9 +1058,10 @@ function atualizarCards() {
       resumo.semInformacaoOS += 1;
     }
 
-    if (item.classificacao) {
+    const pontuavel = atendimentoPodePontuar(item);
+    if (pontuavel && item.classificacao) {
       resumo.avaliados += 1;
-    } else {
+    } else if (pontuavel) {
       resumo.pendentes += 1;
     }
 
@@ -1082,8 +1083,8 @@ function atualizarCards() {
       if (item.teve_os === true) equipe.comOS += 1;
       else if (item.teve_os === false) equipe.semOS += 1;
       else equipe.semInformacaoOS += 1;
-      if (item.classificacao) equipe.avaliados += 1;
-      else equipe.pendentes += 1;
+      if (pontuavel && item.classificacao) equipe.avaliados += 1;
+      else if (pontuavel) equipe.pendentes += 1;
     }
 
     return resumo;
@@ -1165,11 +1166,33 @@ const REGRAS_PENALIZACAO = {
 };
 
 function pontosLiquidos(item) {
-  return Number(item?.pontos || 0) +
-    Number(item?.penalizacao || 0);
+  return pontosDoAtendimento(item) +
+    penalizacaoDoAtendimento(item);
+}
+
+function atendimentoPodePontuar(item) {
+  return item?.resolutividade === "Resolvido internamente";
+}
+
+function pontosDoAtendimento(item) {
+  return atendimentoPodePontuar(item)
+    ? Number(item.pontos || 0)
+    : 0;
+}
+
+function penalizacaoDoAtendimento(item) {
+  return atendimentoPodePontuar(item)
+    ? Number(item.penalizacao || 0)
+    : 0;
 }
 
 function rotuloPontuacao(item) {
+  if (!atendimentoPodePontuar(item)) {
+    return item?.resolutividade === "Resolvido parcialmente"
+      ? "Não pontuável • Resolvido parcialmente"
+      : "Não pontuável";
+  }
+
   const classificacao =
     item?.classificacao || "Sem classificação";
 
@@ -1230,11 +1253,17 @@ function fecharAvaliacao() {
 function pontuarAtendimento(id) {
   if (!exigirGerencia()) return;
 
-  const item = atendimentos.find(
+  const item = [...atendimentos, ...atendimentosAnaliticos, ...atendimentosPagina].find(
     a => String(a.id) === String(id)
   );
 
   if (!item || !$("modalAvaliacao")) return;
+  if (!atendimentoPodePontuar(item)) {
+    alert(
+      "Somente atendimentos resolvidos internamente podem receber avaliação."
+    );
+    return;
+  }
 
   avaliacaoAtual = {
     id: item.id,
@@ -1256,6 +1285,20 @@ function pontuarAtendimento(id) {
 async function salvarAvaliacaoAtendimento() {
   if (!exigirGerencia()) return;
   if (!avaliacaoAtual.id) return;
+
+  const item = [
+    ...atendimentos,
+    ...atendimentosAnaliticos,
+    ...atendimentosPagina
+  ].find(a => String(a.id) === String(avaliacaoAtual.id));
+
+  if (!item || !atendimentoPodePontuar(item)) {
+    fecharAvaliacao();
+    alert(
+      "A avaliação foi cancelada. Somente atendimentos resolvidos internamente podem receber pontos."
+    );
+    return;
+  }
 
   if (!avaliacaoAtual.classificacao) {
     alert("Selecione a classificação do atendimento.");
@@ -1399,8 +1442,11 @@ function renderizarTabela() {
         `${protocolo}${botaoRelato}`;
     }
 
+    const pontuavel = atendimentoPodePontuar(item);
     const pontuacaoJaAtribuida =
-      Boolean(item.classificacao) && Number(item.pontos || 0) > 0;
+      pontuavel &&
+      Boolean(item.classificacao) &&
+      Number(item.pontos || 0) > 0;
     const ordemServico =
       item.teve_os === true
         ? "Sim"
@@ -1449,7 +1495,12 @@ function renderizarTabela() {
         </td>
         <td>
           ${
-            gerenciaAutorizada
+            !pontuavel
+              ? `<span class="pontuacao-nao-aplicavel"
+                   title="Somente atendimentos resolvidos internamente recebem pontos">
+                  Não pontuável
+                </span>`
+              : gerenciaAutorizada
               ? `<button class="acao-pontuar" type="button"
                   onclick="pontuarAtendimento('${item.id}')"
                   title="Classificar pontuação">
@@ -1609,7 +1660,7 @@ function criarPdfAtendimentosAvaliados(registros, competencia, intervalo) {
     format: "a4"
   });
   const totalPontos = registros.reduce(
-    (total, item) => total + Number(item.pontos || 0),
+    (total, item) => total + pontosDoAtendimento(item),
     0
   );
   const nomeCompetencia = new Date(
@@ -1741,6 +1792,7 @@ async function gerarPdfELimparAvaliadosDoMes() {
       : atendimentos;
   const registros = base
     .filter(item =>
+      atendimentoPodePontuar(item) &&
       item.classificacao &&
       item.data >= intervalo.inicio &&
       item.data <= intervalo.fim
@@ -1964,6 +2016,16 @@ form.addEventListener("submit", async e => {
         : "",
     relato: $("relato").value.trim()
   };
+
+  if (
+    editandoId !== null &&
+    !atendimentoPodePontuar(registro)
+  ) {
+    registro.classificacao = null;
+    registro.pontos = 0;
+    registro.penalizacao = 0;
+    registro.tipo_erro = null;
+  }
 
   try {
     if (editandoId !== null) {
@@ -2526,6 +2588,8 @@ function atualizarPainelEquipe(
   );
 
   const total = itens.length;
+  const itensPontuaveis =
+    itens.filter(atendimentoPodePontuar);
 
   const resolvidos = itens.filter(
     atendimentoResolvido
@@ -2535,15 +2599,15 @@ function atualizarPainelEquipe(
     ? Math.round((resolvidos / total) * 100)
     : 0;
 
-  const pontosBase = itens.reduce(
+  const pontosBase = itensPontuaveis.reduce(
     (soma, item) =>
-      soma + Number(item.pontos || 0),
+      soma + pontosDoAtendimento(item),
     0
   );
 
-  const penalizacaoTotal = itens.reduce(
+  const penalizacaoTotal = itensPontuaveis.reduce(
     (soma, item) =>
-      soma + Number(item.penalizacao || 0),
+      soma + penalizacaoDoAtendimento(item),
     0
   );
 
@@ -2551,7 +2615,7 @@ function atualizarPainelEquipe(
     pontosBase + penalizacaoTotal;
 
   const classificados =
-    itens.filter(
+    itensPontuaveis.filter(
       item => item.classificacao
     ).length;
 
@@ -2561,32 +2625,32 @@ function atualizarPainelEquipe(
       : 0;
 
   const simples =
-    itens.filter(
+    itensPontuaveis.filter(
       item => item.classificacao === "Simples"
     ).length;
 
   const normal =
-    itens.filter(
+    itensPontuaveis.filter(
       item => item.classificacao === "Normal"
     ).length;
 
   const complexo =
-    itens.filter(
+    itensPontuaveis.filter(
       item => item.classificacao === "Complexo"
     ).length;
 
   const excelente =
-    itens.filter(
+    itensPontuaveis.filter(
       item => item.classificacao === "Excelente"
     ).length;
 
   const errosLeves =
-    itens.filter(
+    itensPontuaveis.filter(
       item => item.tipo_erro === "Leve"
     ).length;
 
   const errosGraves =
-    itens.filter(
+    itensPontuaveis.filter(
       item => item.tipo_erro === "Grave"
     ).length;
 
@@ -2816,8 +2880,8 @@ function renderizarHistoricoPontosEquipe() {
       atendimento_id: String(item.id),
       atendente: String(item.atendente || "").trim(),
       data: String(item.data || "").slice(0, 10),
-      pontos: Number(item.pontos || 0),
-      penalizacao: Number(item.penalizacao || 0)
+      pontos: pontosDoAtendimento(item),
+      penalizacao: penalizacaoDoAtendimento(item)
     });
   });
 
@@ -3265,14 +3329,14 @@ function atualizarBonificacao() {
       const pontosBase =
         itens.reduce(
           (s, a) =>
-            s + Number(a.pontos || 0),
+            s + pontosDoAtendimento(a),
           0
         );
 
       const penalizacoes =
         itens.reduce(
           (s, a) =>
-            s + Number(a.penalizacao || 0),
+            s + penalizacaoDoAtendimento(a),
           0
         );
 
@@ -3281,7 +3345,9 @@ function atualizarBonificacao() {
 
       const classificados =
         itens.filter(
-          a => a.classificacao
+          a =>
+            atendimentoPodePontuar(a) &&
+            a.classificacao
         ).length;
 
       const media =
@@ -3664,6 +3730,8 @@ function montarFechamentoAtendente(
 
   const total =
     itens.length;
+  const itensPontuaveis =
+    itens.filter(atendimentoPodePontuar);
 
   const resolvidos =
     itens.filter(
@@ -3684,16 +3752,16 @@ function montarFechamentoAtendente(
       : 0;
 
   const pontosBrutos =
-    itens.reduce(
+    itensPontuaveis.reduce(
       (soma, item) =>
-        soma + Number(item.pontos || 0),
+        soma + pontosDoAtendimento(item),
       0
     );
 
   const penalizacoes =
-    itens.reduce(
+    itensPontuaveis.reduce(
       (soma, item) =>
-        soma + Number(item.penalizacao || 0),
+        soma + penalizacaoDoAtendimento(item),
       0
     );
 
@@ -3701,37 +3769,37 @@ function montarFechamentoAtendente(
     pontosBrutos + penalizacoes;
 
   const simples =
-    itens.filter(
+    itensPontuaveis.filter(
       item =>
         item.classificacao === "Simples"
     ).length;
 
   const normal =
-    itens.filter(
+    itensPontuaveis.filter(
       item =>
         item.classificacao === "Normal"
     ).length;
 
   const complexo =
-    itens.filter(
+    itensPontuaveis.filter(
       item =>
         item.classificacao === "Complexo"
     ).length;
 
   const excelente =
-    itens.filter(
+    itensPontuaveis.filter(
       item =>
         item.classificacao === "Excelente"
     ).length;
 
   const errosLeves =
-    itens.filter(
+    itensPontuaveis.filter(
       item =>
         item.tipo_erro === "Leve"
     ).length;
 
   const errosGraves =
-    itens.filter(
+    itensPontuaveis.filter(
       item =>
         item.tipo_erro === "Grave"
     ).length;
@@ -4081,7 +4149,9 @@ async function fecharMesBonificacao() {
 
   const semClassificacao =
     listaMes.filter(
-      item => !item.classificacao
+      item =>
+        atendimentoPodePontuar(item) &&
+        !item.classificacao
     );
 
   if (semClassificacao.length) {

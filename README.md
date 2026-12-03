@@ -71,3 +71,6 @@ O protocolo é salvo no campo de texto já existente e aparece na lista sem link
 A resolutividade é definida automaticamente pela resposta de OS: sem OS fica
 “Resolvido internamente”; com OS fica “Resolvido parcialmente”. Os indicadores
 consideram apenas “Resolvido” e “Resolvido internamente” como resolvidos.
+Somente atendimentos “Resolvido internamente” podem receber classificação e
+pontuação; atendimentos “Resolvido parcialmente” não entram nos pontos,
+avaliações ou PDFs de atendimentos avaliados.

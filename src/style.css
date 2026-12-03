@@ -13554,6 +13554,7 @@ body.tema-claro .historico-competencia-v1 button[onclick*="baixar"] {
 #paginaAtendimentos .atendimento-pdf-lote-acoes {
   display: flex;
   align-items: flex-end;
+  flex-wrap: wrap;
   gap: 8px;
 }
 

@@ -13,6 +13,7 @@ const LEGACY_KEY = "5gnett_atendimentos_v1";
 const SUPABASE_URL = "https://zgeenyqdbtxzkorfkmnq.supabase.co";
 const SUPABASE_KEY = "sb_publishable_H2YIRxy8bVpA6UhUx2G2Yg_unN0ziVe";
 const SUPABASE_TABLE = "atendimentos";
+const FUSO_HORARIO_BRASILIA = "America/Sao_Paulo";
 
 const SUPABASE_FOTOS_BUCKET = "fotos-equipe";
 const FOTO_GERENCIA_ARQUIVO = "gerencia-perfil";
@@ -313,12 +314,16 @@ async function carregarAtendimentosOnline() {
 }
 
 async function inserirAtendimentoOnline(registro) {
+  const registroComDataCriacao = {
+    ...registro,
+    created_at: new Date().toISOString()
+  };
   const resposta = await fetch(
     `${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}`,
     {
       method: "POST",
       headers: headersSupabase("return=representation"),
-      body: JSON.stringify(registro)
+      body: JSON.stringify(registroComDataCriacao)
     }
   );
 
@@ -743,9 +748,17 @@ function exigirGerencia() {
 }
 
 function hojeISO() {
-  const d = new Date();
+  const partes = new Intl.DateTimeFormat("en-CA", {
+    timeZone: FUSO_HORARIO_BRASILIA,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(new Date());
+  const data = Object.fromEntries(
+    partes.map(({ type, value }) => [type, value])
+  );
 
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return `${data.year}-${data.month}-${data.day}`;
 }
 
 function formatarData(data) {
@@ -754,6 +767,21 @@ function formatarData(data) {
   const [a, m, d] = data.split("-");
 
   return `${d}/${m}/${a}`;
+}
+
+function formatarHorarioBrasilia(dataHora) {
+  if (!dataHora) return "";
+
+  const data = new Date(dataHora);
+  if (Number.isNaN(data.getTime())) return "";
+
+  return new Intl.DateTimeFormat("pt-BR", {
+    timeZone: FUSO_HORARIO_BRASILIA,
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23"
+  }).format(data);
 }
 
 function escaparHTML(v = "") {
@@ -1319,7 +1347,12 @@ function renderizarTabela() {
     return `
       <tr class="${pontuacaoJaAtribuida ? "atendimento-pontuado" : ""}">
         <td>${inicio + i + 1}</td>
-        <td>${formatarData(item.data)}</td>
+        <td>
+          ${formatarData(item.data)}
+          ${item.created_at
+            ? `<small class="horario-atendimento">Brasília: ${escaparHTML(formatarHorarioBrasilia(item.created_at))}</small>`
+            : ""}
+        </td>
         <td>${escaparHTML(item.codigo)}</td>
         <td>${escaparHTML(item.nome)}</td>
         <td>
@@ -2124,16 +2157,19 @@ $("btnGerarPdfExcluirAvaliados")?.addEventListener(
 );
 
 function mostrarDataAtual() {
-  $("dataAtual").textContent =
-    new Date().toLocaleDateString(
-      "pt-BR",
-      {
-        weekday: "long",
-        day: "2-digit",
-        month: "long",
-        year: "numeric"
-      }
-    );
+  const agora = new Date();
+  const data = new Intl.DateTimeFormat("pt-BR", {
+    timeZone: FUSO_HORARIO_BRASILIA,
+    weekday: "long",
+    day: "2-digit",
+    month: "long",
+    year: "numeric"
+  }).format(agora);
+  const horario = formatarHorarioBrasilia(agora);
+
+  $("dataAtualDia").textContent = data;
+  $("dataAtualHora").textContent = horario;
+  $("horarioBrasilia").value = horario;
 }
 
 
@@ -4788,6 +4824,7 @@ if ($("formLoginGerencia")) {
 
 async function iniciarSistema() {
   mostrarDataAtual();
+  setInterval(mostrarDataAtual, 1000);
 
   configurarPainelEquipe();
 

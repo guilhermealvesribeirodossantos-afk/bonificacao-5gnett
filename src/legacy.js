@@ -16,6 +16,11 @@ const SUPABASE_TABLE = "atendimentos";
 const SUPABASE_PONTOS_ARQUIVADOS_TABLE =
   "atendimentos_pontos_arquivados";
 const FUSO_HORARIO_BRASILIA = "America/Sao_Paulo";
+const FORMATADOR_COMPETENCIA_BRASILIA = new Intl.DateTimeFormat("en-US", {
+  timeZone: FUSO_HORARIO_BRASILIA,
+  year: "numeric",
+  month: "2-digit"
+});
 
 const SUPABASE_FOTOS_BUCKET = "fotos-equipe";
 const FOTO_GERENCIA_ARQUIVO = "gerencia-perfil";
@@ -831,6 +836,19 @@ function formatarData(data) {
   const [a, m, d] = data.split("-");
 
   return `${d}/${m}/${a}`;
+}
+
+function obterCompetenciaBrasilia(dataHora) {
+  if (!dataHora) return "";
+
+  const instante = new Date(dataHora);
+  if (Number.isNaN(instante.getTime())) return "";
+
+  const partes = FORMATADOR_COMPETENCIA_BRASILIA.formatToParts(instante);
+  const ano = partes.find(parte => parte.type === "year")?.value;
+  const mes = partes.find(parte => parte.type === "month")?.value;
+
+  return ano && mes ? `${ano}-${mes}` : "";
 }
 
 function formatarHorarioBrasilia(dataHora) {
@@ -1790,12 +1808,14 @@ async function gerarPdfELimparMes() {
     atendimentosAnaliticos.length || !atendimentos.length
       ? atendimentosAnaliticos
       : atendimentos;
-  const registrosMes = base
-    .filter(item =>
-      item.data >= intervalo.inicio &&
-      item.data <= intervalo.fim
-    );
-  const registrosAvaliados = registrosMes
+  const registrosDataMes = base.filter(
+    item => String(item.data || "").slice(0, 7) === competencia
+  );
+  const registrosMes = base.filter(item =>
+    String(item.data || "").slice(0, 7) === competencia ||
+    obterCompetenciaBrasilia(item.created_at) === competencia
+  );
+  const registrosAvaliados = registrosDataMes
     .filter(item =>
       atendimentoPodePontuar(item) &&
       item.classificacao
@@ -1810,7 +1830,8 @@ async function gerarPdfELimparMes() {
   );
 
   if (!registrosMes.length) {
-    const mensagem = "Não há atendimentos nesse mês para limpar.";
+    const mensagem =
+      "Não há atendimentos com data ou cadastro nesse mês para limpar.";
     if (status) status.textContent = mensagem;
     alert(mensagem);
     return;
@@ -1855,6 +1876,12 @@ async function gerarPdfELimparMes() {
 
     const registrosForaDoPdf =
       registrosMes.length - registrosAvaliados.length;
+    const mesReferencia = new Date(
+      `${intervalo.inicio}T12:00:00`
+    ).toLocaleDateString("pt-BR", {
+      month: "long",
+      year: "numeric"
+    });
     const avisoRegistrosForaDoPdf = registrosForaDoPdf
       ? ` Também serão removidos ${registrosForaDoPdf} atendimentos fora do PDF, ` +
         "inclusive os sem pontos, não avaliados ou parcialmente resolvidos."
@@ -1862,11 +1889,13 @@ async function gerarPdfELimparMes() {
     const mensagemConfirmacao = pdfGerado
       ? `O PDF de ${registrosAvaliados.length} atendimentos avaliados foi gerado. ` +
         `Deseja excluir permanentemente todos os ${registrosMes.length} atendimentos ` +
-        `de ${formatarData(intervalo.inicio)} a ${formatarData(intervalo.fim)} do banco?` +
+        `da competência ${mesReferencia}? A limpeza considera a data do atendimento ` +
+        "ou o cadastro em Brasília." +
         avisoRegistrosForaDoPdf
       : `Não há atendimentos avaliados para incluir no PDF. Deseja mesmo assim ` +
         `excluir permanentemente todos os ${registrosMes.length} atendimentos ` +
-        `de ${formatarData(intervalo.inicio)} a ${formatarData(intervalo.fim)}? ` +
+        `da competência ${mesReferencia}? A limpeza considera a data do atendimento ` +
+        "ou o cadastro em Brasília. " +
         "A limpeza inclui registros sem pontos, sem avaliação e parcialmente resolvidos.";
     const confirmado = confirm(mensagemConfirmacao);
 

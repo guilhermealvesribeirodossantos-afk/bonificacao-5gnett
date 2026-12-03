@@ -748,7 +748,7 @@ export default function App() {
                   role="status"
                   aria-live="polite"
                 >
-                  O PDF inclui só os avaliados. A limpeza remove todos do mês, com ou sem pontos; sem avaliados, você pode limpar sem gerar PDF.
+                  O PDF usa a data do atendimento. A limpeza apaga todos com data do atendimento ou cadastro em Brasília no mês, com ou sem pontos; sem avaliados, limpa sem PDF.
                 </p>
               </div>
             </section>

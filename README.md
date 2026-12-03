@@ -41,7 +41,9 @@ Antes de usar a opção de limpar atendimentos pelo PDF, aplique a migração
 [`supabase/migrations/20261203100200_create_historico_pontos_atendimentos.sql`](./supabase/migrations/20261203100200_create_historico_pontos_atendimentos.sql)
 no Supabase. Os pontos dos registros serão arquivados antes da exclusão e
 somados por atendente e mês na página Equipe. Fechamentos mensais anteriores
-também são consultados quando disponíveis.
+também são consultados quando disponíveis. O PDF contém os atendimentos
+avaliados; ao confirmar a limpeza, todos os atendimentos do mês selecionado
+serão excluídos, inclusive os não avaliados e parcialmente resolvidos.
 
 ## Data e horário dos atendimentos
 

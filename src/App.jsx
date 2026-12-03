@@ -726,7 +726,7 @@ export default function App() {
                   <strong>PDF dos atendimentos avaliados</strong>
                   <small>
                     Depois do download, você confirma se deseja excluir
-                    permanentemente esses registros do banco.
+                    permanentemente todos os atendimentos do mês selecionado.
                   </small>
                 </div>
                 <div className="atendimento-pdf-lote-acoes">
@@ -748,7 +748,7 @@ export default function App() {
                   role="status"
                   aria-live="polite"
                 >
-                  Somente atendimentos avaliados do mês selecionado serão incluídos.
+                  O PDF inclui os atendimentos avaliados; ao confirmar, todos os atendimentos do mês serão excluídos.
                 </p>
               </div>
             </section>

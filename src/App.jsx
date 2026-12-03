@@ -657,30 +657,11 @@ export default function App() {
                   📝 Atendimentos
                 </h2>
 
-                <div className="search-box busca-global">
-                  <span>⌕</span>
-
-                  <input
-                    type="text"
-                    id="pesquisa"
-                    placeholder="Pesquisar cliente, código, cidade ou atendente..."
-                  />
-                </div>
-
                 <p>
                   Consulte, filtre, edite e visualize todos
                   os atendimentos registrados.
                 </p>
               </div>
-
-              {/* ESTE É O BOTÃO PRINCIPAL DA PÁGINA DE ATENDIMENTOS */}
-              <button
-                className="btn-novo"
-                id="btnNovoAtendimento"
-                type="button"
-              >
-                ＋ Novo Atendimento
-              </button>
             </section>
 
             <section
@@ -770,6 +751,25 @@ export default function App() {
                   Somente atendimentos avaliados do mês selecionado serão incluídos.
                 </p>
               </div>
+            </section>
+
+            <section className="atendimentos-toolbar" aria-label="Ações de atendimentos">
+              <div className="search-box busca-global">
+                <span>⌕</span>
+                <input
+                  type="text"
+                  id="pesquisa"
+                  placeholder="Pesquisar cliente, código, cidade ou atendente..."
+                />
+              </div>
+
+              <button
+                className="btn-novo"
+                id="btnNovoAtendimento"
+                type="button"
+              >
+                ＋ Novo Atendimento
+              </button>
             </section>
 
             <section className="filtros filtros-operacionais">

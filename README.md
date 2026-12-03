@@ -43,7 +43,9 @@ no Supabase. Os pontos dos registros serão arquivados antes da exclusão e
 somados por atendente e mês na página Equipe. Fechamentos mensais anteriores
 também são consultados quando disponíveis. O PDF contém os atendimentos
 avaliados; ao confirmar a limpeza, todos os atendimentos do mês selecionado
-serão excluídos, inclusive os não avaliados e parcialmente resolvidos.
+serão excluídos, inclusive os sem pontos, não avaliados e parcialmente
+resolvidos. Se não houver atendimentos avaliados, ainda é possível limpar o
+mês; nesse caso, o PDF não é gerado.
 
 ## Data e horário dos atendimentos
 

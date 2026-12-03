@@ -1804,11 +1804,15 @@ async function gerarPdfELimparMes() {
       String(a.data).localeCompare(String(b.data)) ||
       String(a.nome || "").localeCompare(String(b.nome || ""), "pt-BR")
     );
+  const registrosComPontos = registrosMes.filter(item =>
+    pontosDoAtendimento(item) !== 0 ||
+    penalizacaoDoAtendimento(item) !== 0
+  );
 
-  if (!registrosAvaliados.length) {
-    alert(
-      "Não há atendimentos avaliados nesse mês para gerar o PDF. Nenhum atendimento foi excluído."
-    );
+  if (!registrosMes.length) {
+    const mensagem = "Não há atendimentos nesse mês para limpar.";
+    if (status) status.textContent = mensagem;
+    alert(mensagem);
     return;
   }
 
@@ -1829,37 +1833,49 @@ async function gerarPdfELimparMes() {
   }
 
   let pdfGerado = false;
+  let exclusaoIniciada = false;
+  let exclusaoConcluida = false;
   if (botao) {
     botao.disabled = true;
-    botao.textContent = "Gerando PDF...";
+    botao.textContent = registrosAvaliados.length
+      ? "Gerando PDF..."
+      : "Preparando limpeza...";
   }
 
   try {
-    const { doc, nomeArquivo } = criarPdfAtendimentosAvaliados(
-      registrosAvaliados,
-      competencia,
-      intervalo
-    );
-    doc.save(nomeArquivo);
-    pdfGerado = true;
+    if (registrosAvaliados.length) {
+      const { doc, nomeArquivo } = criarPdfAtendimentosAvaliados(
+        registrosAvaliados,
+        competencia,
+        intervalo
+      );
+      doc.save(nomeArquivo);
+      pdfGerado = true;
+    }
 
     const registrosForaDoPdf =
       registrosMes.length - registrosAvaliados.length;
     const avisoRegistrosForaDoPdf = registrosForaDoPdf
       ? ` Também serão removidos ${registrosForaDoPdf} atendimentos fora do PDF, ` +
-        "inclusive os não avaliados e parcialmente resolvidos."
+        "inclusive os sem pontos, não avaliados ou parcialmente resolvidos."
       : " Todos os atendimentos do mês estão incluídos no PDF.";
-    const confirmado = confirm(
-      `O PDF de ${registrosAvaliados.length} atendimentos avaliados foi gerado. ` +
-      `Deseja excluir permanentemente todos os ${registrosMes.length} atendimentos ` +
-      `de ${formatarData(intervalo.inicio)} a ${formatarData(intervalo.fim)} do banco?` +
-      avisoRegistrosForaDoPdf
-    );
+    const mensagemConfirmacao = pdfGerado
+      ? `O PDF de ${registrosAvaliados.length} atendimentos avaliados foi gerado. ` +
+        `Deseja excluir permanentemente todos os ${registrosMes.length} atendimentos ` +
+        `de ${formatarData(intervalo.inicio)} a ${formatarData(intervalo.fim)} do banco?` +
+        avisoRegistrosForaDoPdf
+      : `Não há atendimentos avaliados para incluir no PDF. Deseja mesmo assim ` +
+        `excluir permanentemente todos os ${registrosMes.length} atendimentos ` +
+        `de ${formatarData(intervalo.inicio)} a ${formatarData(intervalo.fim)}? ` +
+        "A limpeza inclui registros sem pontos, sem avaliação e parcialmente resolvidos.";
+    const confirmado = confirm(mensagemConfirmacao);
 
     if (!confirmado) {
       if (status) {
         status.textContent =
-          "PDF baixado. Os atendimentos do mês foram mantidos no sistema.";
+          pdfGerado
+            ? "PDF baixado. Os atendimentos do mês foram mantidos no sistema."
+            : "Limpeza cancelada. Os atendimentos do mês foram mantidos no sistema.";
       }
       return;
     }
@@ -1867,11 +1883,15 @@ async function gerarPdfELimparMes() {
     if (botao) botao.textContent = "Excluindo atendimentos...";
     if (status) {
       status.textContent =
-        "PDF baixado. Excluindo todos os atendimentos do mês...";
+        pdfGerado
+          ? "PDF baixado. Excluindo todos os atendimentos do mês..."
+          : "Excluindo todos os atendimentos do mês...";
     }
 
-    await arquivarPontosAtendimentosOnline(registrosAvaliados);
+    await arquivarPontosAtendimentosOnline(registrosComPontos);
+    exclusaoIniciada = true;
     await excluirAtendimentosOnline(ids);
+    exclusaoConcluida = true;
     const idsRemovidos = new Set(ids.map(String));
     const manterRegistros = lista =>
       lista.filter(item => !idsRemovidos.has(String(item.id)));
@@ -1888,8 +1908,11 @@ async function gerarPdfELimparMes() {
 
     if (status) {
       status.textContent =
-        `PDF baixado e ${registrosMes.length} atendimentos do mês excluídos. ` +
-        `${registrosAvaliados.length} avaliados foram incluídos no PDF.`;
+        pdfGerado
+          ? `PDF baixado e ${registrosMes.length} atendimentos do mês excluídos. ` +
+            `${registrosAvaliados.length} avaliados foram incluídos no PDF.`
+          : `${registrosMes.length} atendimentos do mês excluídos. ` +
+            "Nenhum PDF foi gerado porque não havia atendimentos avaliados.";
     }
   } catch (erro) {
     console.error(
@@ -1912,19 +1935,25 @@ async function gerarPdfELimparMes() {
       Array.isArray(erro.registrosExcluidos)
         ? erro.registrosExcluidos.length
         : 0;
-    const mensagem = pdfGerado
-      ? `O PDF foi gerado, mas a exclusão não foi concluída. ` +
-        (parcialmenteExcluidos
-          ? `O banco confirmou ${parcialmenteExcluidos} exclusões parciais. `
-          : "") +
-        (sincronizado
-          ? "A lista foi atualizada com o estado atual do banco. "
-          : "Atualize a página para conferir o estado atual dos registros. ") +
-        erro.message
-      : `Não foi possível gerar o PDF. Nenhum atendimento foi excluído. ${erro.message}`;
+    const mensagem = exclusaoConcluida
+      ? `${ids.length} atendimentos do mês foram excluídos, mas houve um erro ao atualizar a tela. `
+      : pdfGerado
+        ? "O PDF foi gerado, mas a exclusão não foi concluída. "
+        : exclusaoIniciada
+          ? "A limpeza do mês não foi concluída. "
+          : "Não foi possível preparar a limpeza do mês. Nenhum atendimento foi excluído. ";
+    const mensagemCompleta =
+      mensagem +
+      (parcialmenteExcluidos
+        ? `O banco confirmou ${parcialmenteExcluidos} exclusões parciais. `
+        : "") +
+      (sincronizado
+        ? "A lista foi atualizada com o estado atual do banco. "
+        : "Atualize a página para conferir o estado atual dos registros. ") +
+      erro.message;
 
-    if (status) status.textContent = mensagem;
-    alert(mensagem);
+    if (status) status.textContent = mensagemCompleta;
+    alert(mensagemCompleta);
   } finally {
     if (botao) {
       botao.disabled = false;

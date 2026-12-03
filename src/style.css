@@ -14558,7 +14558,7 @@ body.tema-claro .dashboard-hero .data-atual strong {
 
   .logo.logo-corporativa-v2 .logo-identidade-v2 {
     min-width: 0;
-    flex: 0 1 auto;
+    flex: 1 1 auto;
   }
 
   .logo.logo-corporativa-v2 .logo-identidade-v2 h1 {
@@ -14584,8 +14584,8 @@ body.tema-claro .dashboard-hero .data-atual strong {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 5px;
-    margin-left: 3px;
+    gap: 3px;
+    margin-left: auto;
     padding: 0;
     border: 1px solid rgba(58, 151, 218, .38);
     border-radius: 12px;
@@ -14609,13 +14609,16 @@ body.tema-claro .dashboard-hero .data-atual strong {
   .menu-mobile-toggle span {
     width: 18px;
     height: 2px;
+    flex: 0 0 2px;
+    margin: 0 !important;
+    padding: 0;
     border-radius: 2px;
     background: currentColor;
     transition: transform .18s ease, opacity .18s ease;
   }
 
   .menu-mobile-toggle[aria-expanded="true"] span:first-child {
-    transform: translateY(7px) rotate(45deg);
+    transform: translateY(5px) rotate(45deg);
   }
 
   .menu-mobile-toggle[aria-expanded="true"] span:nth-child(2) {
@@ -14623,7 +14626,7 @@ body.tema-claro .dashboard-hero .data-atual strong {
   }
 
   .menu-mobile-toggle[aria-expanded="true"] span:last-child {
-    transform: translateY(-7px) rotate(-45deg);
+    transform: translateY(-5px) rotate(-45deg);
   }
 
   .menu-mobile-toggle:focus-visible {

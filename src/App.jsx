@@ -748,7 +748,7 @@ export default function App() {
                   role="status"
                   aria-live="polite"
                 >
-                  O PDF inclui os atendimentos avaliados; ao confirmar, todos os atendimentos do mês serão excluídos.
+                  O PDF inclui só os avaliados. A limpeza remove todos do mês, com ou sem pontos; sem avaliados, você pode limpar sem gerar PDF.
                 </p>
               </div>
             </section>

@@ -35,6 +35,20 @@ O `vercel.json` já configura o comando `npm run build` e a pasta de saída
 
 A conexão existente com o Supabase foi preservada na conversão.
 
+## Data e horário dos atendimentos
+
+O cadastro exibe o relógio de Brasília em tempo real e registra o instante da
+inclusão no campo `created_at`. A listagem mostra esse horário convertido para
+o fuso `America/Sao_Paulo`, junto à data do atendimento.
+
+## Exclusão de atendimentos
+
+Para permitir que a conta de gerência exclua atendimentos, aplique a migração
+[`supabase/migrations/20261203000000_allow_gerencia_delete_atendimentos.sql`](./supabase/migrations/20261203000000_allow_gerencia_delete_atendimentos.sql)
+no banco Supabase. A política concede a permissão somente ao usuário de
+gerência configurado no sistema; usuários não autenticados não recebem acesso
+à exclusão.
+
 ## Ordem de serviço nos atendimentos
 
 Antes de usar o novo campo de OS, aplique a migração

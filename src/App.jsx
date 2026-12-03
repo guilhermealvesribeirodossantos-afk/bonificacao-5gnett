@@ -380,7 +380,8 @@ export default function App() {
                   className="data-atual"
                   id="dataAtual"
                 >
-                  --
+                  <span id="dataAtualDia">--</span>
+                  <strong id="dataAtualHora">--:--:--</strong>
                 </div>
 
                 {/* ID CORRIGIDO */}
@@ -868,7 +869,7 @@ export default function App() {
                   <thead>
                     <tr>
                       <th>#</th>
-                      <th>Data</th>
+                      <th>Data / horário</th>
                       <th>Código</th>
                       <th>Cliente</th>
                       <th>Atendente</th>
@@ -2383,7 +2384,7 @@ export default function App() {
             <div className="form-grid">
               <div className="campo">
                 <label>
-                  Data *
+                  Data do atendimento *
                 </label>
 
                 <input
@@ -2391,6 +2392,23 @@ export default function App() {
                   id="data"
                   required
                 />
+              </div>
+
+              <div className="campo">
+                <label htmlFor="horarioBrasilia">
+                  Horário de Brasília (tempo real)
+                </label>
+
+                <input
+                  type="time"
+                  id="horarioBrasilia"
+                  step="1"
+                  readOnly
+                />
+
+                <small>
+                  O horário será registrado automaticamente ao salvar.
+                </small>
               </div>
 
               <div className="campo">

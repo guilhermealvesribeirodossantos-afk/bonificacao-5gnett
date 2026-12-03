@@ -3043,11 +3043,28 @@ body {
   min-height: 38px;
   padding: 0 14px;
   display: flex;
+  flex-direction: column;
   align-items: center;
+  justify-content: center;
+  gap: 3px;
   border-radius: 7px;
   background: #0d0f11 !important;
   box-shadow: none !important;
   font-size: 10px;
+}
+
+.dashboard-hero .data-atual strong {
+  color: #eef6fc;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.horario-atendimento {
+  display: block;
+  margin-top: 3px;
+  color: #91a4b7;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
 }
 
 .dashboard-cta {

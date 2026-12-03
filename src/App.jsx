@@ -945,13 +945,49 @@ export default function App() {
                     Total de 0 registros
                   </span>
                 </div>
+                <div
+                  className="acoes-selecao-atendimentos"
+                  id="acoesSelecaoAtendimentos"
+                  hidden
+                >
+                  <span
+                    id="contadorAtendimentosSelecionados"
+                    role="status"
+                    aria-live="polite"
+                  >
+                    0 selecionados
+                  </span>
+                  <button
+                    className="btn-limpar-selecao-atendimentos"
+                    id="btnLimparSelecaoAtendimentos"
+                    type="button"
+                  >
+                    Limpar seleção
+                  </button>
+                  <button
+                    className="btn-excluir-selecionados-atendimentos"
+                    id="btnExcluirAtendimentosSelecionados"
+                    type="button"
+                  >
+                    Excluir selecionados
+                  </button>
+                </div>
               </div>
 
               <div className="table-container">
                 <table>
                   <thead>
                     <tr>
-                      <th>#</th>
+                      <th>
+                        <div className="cabecalho-selecao-atendimento">
+                          <input
+                            id="selecionarAtendimentosPagina"
+                            type="checkbox"
+                            aria-label="Selecionar todos os atendimentos desta página"
+                          />
+                          <span>#</span>
+                        </div>
+                      </th>
                       <th>Data / horário</th>
                       <th>Código</th>
                       <th>Cliente</th>

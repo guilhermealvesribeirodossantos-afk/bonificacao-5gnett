@@ -14901,3 +14901,129 @@ body.tema-claro .dashboard-hero .data-atual strong {
     min-height: 43px;
   }
 }
+
+#paginaAtendimentos .cabecalho-selecao-atendimento,
+#paginaAtendimentos .celula-selecao-atendimento {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+#paginaAtendimentos .cabecalho-selecao-atendimento span,
+#paginaAtendimentos .celula-selecao-atendimento span {
+  margin: 0;
+  color: #91a4b7;
+  font-size: 9px;
+  line-height: 1;
+}
+
+#paginaAtendimentos .checkbox-selecao-atendimento,
+#paginaAtendimentos #selecionarAtendimentosPagina {
+  width: 13px !important;
+  min-width: 13px !important;
+  height: 13px !important;
+  min-height: 13px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  accent-color: #168fff;
+  cursor: pointer;
+}
+
+#paginaAtendimentos .checkbox-selecao-atendimento:disabled {
+  cursor: not-allowed;
+  opacity: .4;
+}
+
+#paginaAtendimentos .acoes-selecao-atendimentos {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#paginaAtendimentos .acoes-selecao-atendimentos[hidden] {
+  display: none !important;
+}
+
+#paginaAtendimentos .acoes-selecao-atendimentos #contadorAtendimentosSelecionados {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  color: #a9bdcd;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+#paginaAtendimentos .btn-limpar-selecao-atendimentos,
+#paginaAtendimentos .btn-excluir-selecionados-atendimentos {
+  min-height: 34px;
+  padding: 0 11px;
+  border: 1px solid rgba(100, 133, 158, .45);
+  border-radius: 7px;
+  font-size: 10px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+#paginaAtendimentos .btn-limpar-selecao-atendimentos {
+  background: rgba(15, 33, 47, .92);
+  color: #c5d3de;
+}
+
+#paginaAtendimentos .btn-excluir-selecionados-atendimentos {
+  border-color: rgba(230, 82, 91, .55);
+  background: linear-gradient(135deg, #a92c3a, #801d2b);
+  color: #fff;
+}
+
+#paginaAtendimentos .btn-limpar-selecao-atendimentos:hover:not(:disabled) {
+  border-color: #168fff;
+  background: rgba(14, 53, 80, .96);
+}
+
+#paginaAtendimentos .btn-excluir-selecionados-atendimentos:hover:not(:disabled) {
+  border-color: #ff7580;
+  background: linear-gradient(135deg, #c93847, #982535);
+}
+
+#paginaAtendimentos .btn-limpar-selecao-atendimentos:disabled,
+#paginaAtendimentos .btn-excluir-selecionados-atendimentos:disabled {
+  cursor: wait;
+  opacity: .65;
+}
+
+body.tema-claro #paginaAtendimentos .cabecalho-selecao-atendimento span,
+body.tema-claro #paginaAtendimentos .celula-selecao-atendimento span {
+  color: #657688;
+}
+
+body.tema-claro #paginaAtendimentos .acoes-selecao-atendimentos #contadorAtendimentosSelecionados {
+  color: #496174;
+}
+
+body.tema-claro #paginaAtendimentos .btn-limpar-selecao-atendimentos {
+  border-color: #cbd9e4;
+  background: #f5f9fc;
+  color: #36546b;
+}
+
+body.tema-claro #paginaAtendimentos .btn-limpar-selecao-atendimentos:hover:not(:disabled) {
+  border-color: #9bcfff;
+  background: #edf6ff;
+}
+
+@media (max-width: 700px) {
+  #paginaAtendimentos .section-header {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  #paginaAtendimentos .acoes-selecao-atendimentos {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}

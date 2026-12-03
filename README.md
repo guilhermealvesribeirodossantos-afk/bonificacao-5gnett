@@ -47,6 +47,8 @@ serão excluídos, inclusive os sem pontos, não avaliados e parcialmente
 resolvidos. Se não houver atendimentos avaliados, ainda é possível limpar o
 mês; nesse caso, o PDF não é gerado. A limpeza considera atendimentos com data
 do atendimento no mês selecionado ou cadastrados durante o mês em Brasília.
+Também há um botão para excluir todos os atendimentos do mês diretamente, sem
+gerar o PDF.
 
 ## Data e horário dos atendimentos
 

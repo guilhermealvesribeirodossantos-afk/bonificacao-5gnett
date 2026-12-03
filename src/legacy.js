@@ -1786,16 +1786,20 @@ function criarPdfAtendimentosAvaliados(registros, competencia, intervalo) {
   };
 }
 
-async function gerarPdfELimparMes() {
+async function processarLimpezaMensal({ gerarPdf }) {
   if (!exigirGerencia()) return;
 
-  const status = $("statusPdfAtendimentos");
-  const botao = $("btnGerarPdfExcluirAvaliados");
+  const status = $("statusLimpezaMensal");
+  const botao = $(
+    gerarPdf
+      ? "btnGerarPdfExcluirAvaliados"
+      : "btnExcluirTodosAtendimentosMes"
+  );
   const competencia = $("mesPdfAtendimentos").value;
   const intervalo = obterIntervaloMes(competencia);
 
   if (!intervalo) {
-    alert("Selecione um mês válido para gerar o relatório.");
+    alert("Selecione um mês válido.");
     return;
   }
 
@@ -1840,7 +1844,9 @@ async function gerarPdfELimparMes() {
   const ids = registrosMes.map(item => item.id);
   if (ids.some(id => id === null || id === undefined)) {
     alert(
-      "Há atendimentos do mês sem identificador no banco. Nenhum PDF foi gerado e nada foi excluído."
+      gerarPdf
+        ? "Há atendimentos do mês sem identificador no banco. Nenhum PDF foi gerado e nada foi excluído."
+        : "Há atendimentos do mês sem identificador no banco. Nada foi excluído."
     );
     return;
   }
@@ -1858,13 +1864,13 @@ async function gerarPdfELimparMes() {
   let exclusaoConcluida = false;
   if (botao) {
     botao.disabled = true;
-    botao.textContent = registrosAvaliados.length
+    botao.textContent = gerarPdf && registrosAvaliados.length
       ? "Gerando PDF..."
       : "Preparando limpeza...";
   }
 
   try {
-    if (registrosAvaliados.length) {
+    if (gerarPdf && registrosAvaliados.length) {
       const { doc, nomeArquivo } = criarPdfAtendimentosAvaliados(
         registrosAvaliados,
         competencia,
@@ -1886,23 +1892,25 @@ async function gerarPdfELimparMes() {
       ? ` Também serão removidos ${registrosForaDoPdf} atendimentos fora do PDF, ` +
         "inclusive os sem pontos, não avaliados ou parcialmente resolvidos."
       : " Todos os atendimentos do mês estão incluídos no PDF.";
-    const mensagemConfirmacao = pdfGerado
-      ? `O PDF de ${registrosAvaliados.length} atendimentos avaliados foi gerado. ` +
-        `Deseja excluir permanentemente todos os ${registrosMes.length} atendimentos ` +
-        `da competência ${mesReferencia}? A limpeza considera a data do atendimento ` +
-        "ou o cadastro em Brasília." +
-        avisoRegistrosForaDoPdf
-      : `Não há atendimentos avaliados para incluir no PDF. Deseja mesmo assim ` +
-        `excluir permanentemente todos os ${registrosMes.length} atendimentos ` +
-        `da competência ${mesReferencia}? A limpeza considera a data do atendimento ` +
-        "ou o cadastro em Brasília. " +
-        "A limpeza inclui registros sem pontos, sem avaliação e parcialmente resolvidos.";
+    const escopoLimpeza =
+      `todos os ${registrosMes.length} atendimentos da competência ${mesReferencia}. ` +
+      "A seleção considera a data do atendimento ou o cadastro em Brasília.";
+    const mensagemConfirmacao = !gerarPdf
+      ? `Deseja excluir permanentemente ${escopoLimpeza} Essa ação inclui os atendimentos ` +
+        "com ou sem pontos, não avaliados e parcialmente resolvidos."
+      : pdfGerado
+        ? `O PDF de ${registrosAvaliados.length} atendimentos avaliados foi gerado. ` +
+          `Deseja excluir permanentemente ${escopoLimpeza}` +
+          avisoRegistrosForaDoPdf
+        : `Não há atendimentos avaliados para incluir no PDF. Deseja mesmo assim ` +
+          `excluir permanentemente ${escopoLimpeza} Essa ação inclui os atendimentos ` +
+          "com ou sem pontos, não avaliados e parcialmente resolvidos.";
     const confirmado = confirm(mensagemConfirmacao);
 
     if (!confirmado) {
       if (status) {
         status.textContent =
-          pdfGerado
+          gerarPdf && pdfGerado
             ? "PDF baixado. Os atendimentos do mês foram mantidos no sistema."
             : "Limpeza cancelada. Os atendimentos do mês foram mantidos no sistema.";
       }
@@ -1912,7 +1920,7 @@ async function gerarPdfELimparMes() {
     if (botao) botao.textContent = "Excluindo atendimentos...";
     if (status) {
       status.textContent =
-        pdfGerado
+        gerarPdf && pdfGerado
           ? "PDF baixado. Excluindo todos os atendimentos do mês..."
           : "Excluindo todos os atendimentos do mês...";
     }
@@ -1937,11 +1945,13 @@ async function gerarPdfELimparMes() {
 
     if (status) {
       status.textContent =
-        pdfGerado
+        gerarPdf && pdfGerado
           ? `PDF baixado e ${registrosMes.length} atendimentos do mês excluídos. ` +
             `${registrosAvaliados.length} avaliados foram incluídos no PDF.`
-          : `${registrosMes.length} atendimentos do mês excluídos. ` +
-            "Nenhum PDF foi gerado porque não havia atendimentos avaliados.";
+          : gerarPdf
+            ? `${registrosMes.length} atendimentos do mês excluídos. ` +
+              "Nenhum PDF foi gerado porque não havia atendimentos avaliados."
+            : `${registrosMes.length} atendimentos do mês excluídos.`;
     }
   } catch (erro) {
     console.error(
@@ -1966,11 +1976,13 @@ async function gerarPdfELimparMes() {
         : 0;
     const mensagem = exclusaoConcluida
       ? `${ids.length} atendimentos do mês foram excluídos, mas houve um erro ao atualizar a tela. `
-      : pdfGerado
+      : gerarPdf && pdfGerado
         ? "O PDF foi gerado, mas a exclusão não foi concluída. "
         : exclusaoIniciada
           ? "A limpeza do mês não foi concluída. "
-          : "Não foi possível preparar a limpeza do mês. Nenhum atendimento foi excluído. ";
+          : gerarPdf && registrosAvaliados.length
+            ? "Não foi possível gerar o PDF. Nenhum atendimento foi excluído. "
+            : "Não foi possível preparar a limpeza. Nenhum atendimento foi excluído. ";
     const mensagemCompleta =
       mensagem +
       (parcialmenteExcluidos
@@ -1986,9 +1998,19 @@ async function gerarPdfELimparMes() {
   } finally {
     if (botao) {
       botao.disabled = false;
-      botao.textContent = "Gerar PDF e limpar mês";
+      botao.textContent = gerarPdf
+        ? "Gerar PDF e limpar mês"
+        : "Excluir todos do mês";
     }
   }
+}
+
+async function gerarPdfELimparMes() {
+  await processarLimpezaMensal({ gerarPdf: true });
+}
+
+async function excluirTodosAtendimentosDoMes() {
+  await processarLimpezaMensal({ gerarPdf: false });
 }
 
 function verRelato(id) {
@@ -2352,6 +2374,11 @@ if ($("mesPdfAtendimentos")) {
 $("btnGerarPdfExcluirAvaliados")?.addEventListener(
   "click",
   gerarPdfELimparMes
+);
+
+$("btnExcluirTodosAtendimentosMes")?.addEventListener(
+  "click",
+  excluirTodosAtendimentosDoMes
 );
 
 function mostrarDataAtual() {

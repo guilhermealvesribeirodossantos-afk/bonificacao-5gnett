@@ -722,11 +722,11 @@ export default function App() {
 
               <div className="atendimento-pdf-lote">
                 <div className="atendimento-pdf-lote-copy">
-                  <span>EXPORTAÇÃO MENSAL</span>
-                  <strong>PDF dos atendimentos avaliados</strong>
+                  <span>AÇÕES MENSAIS</span>
+                  <strong>PDF e exclusão de atendimentos</strong>
                   <small>
-                    Depois do download, você confirma se deseja excluir
-                    permanentemente todos os atendimentos do mês selecionado.
+                    Gere o PDF e limpe depois, ou exclua todos os atendimentos
+                    do mês diretamente, sem gerar PDF.
                   </small>
                 </div>
                 <div className="atendimento-pdf-lote-acoes">
@@ -741,14 +741,22 @@ export default function App() {
                   >
                     Gerar PDF e limpar mês
                   </button>
+                  <button
+                    className="btn-pdf-limpar-atendimentos"
+                    id="btnExcluirTodosAtendimentosMes"
+                    type="button"
+                  >
+                    Excluir todos do mês
+                  </button>
                 </div>
                 <p
                   className="atendimento-pdf-lote-status"
-                  id="statusPdfAtendimentos"
+                  id="statusLimpezaMensal"
                   role="status"
                   aria-live="polite"
                 >
-                  O PDF usa a data do atendimento. A limpeza apaga todos com data do atendimento ou cadastro em Brasília no mês, com ou sem pontos; sem avaliados, limpa sem PDF.
+                  A exclusão considera a data do atendimento ou o cadastro em
+                  Brasília, com ou sem pontos.
                 </p>
               </div>
             </section>

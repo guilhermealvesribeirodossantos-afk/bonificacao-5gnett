@@ -725,29 +725,51 @@ export default function App() {
                   <span>AÇÕES MENSAIS</span>
                   <strong>PDF e exclusão de atendimentos</strong>
                   <small>
-                    Gere o PDF e limpe depois, ou exclua todos os atendimentos
-                    do mês diretamente, sem gerar PDF.
+                    Gere o PDF de um mês ou escolha o início e o fim do período
+                    para excluir atendimentos diretamente, sem gerar PDF.
                   </small>
                 </div>
                 <div className="atendimento-pdf-lote-acoes">
-                  <label htmlFor="mesPdfAtendimentos">
-                    Mês de referência
-                  </label>
-                  <input id="mesPdfAtendimentos" type="month" />
-                  <button
-                    className="btn-pdf-limpar-atendimentos"
-                    id="btnGerarPdfExcluirAvaliados"
-                    type="button"
-                  >
-                    Gerar PDF e limpar mês
-                  </button>
-                  <button
-                    className="btn-pdf-limpar-atendimentos"
-                    id="btnExcluirTodosAtendimentosMes"
-                    type="button"
-                  >
-                    Excluir todos do mês
-                  </button>
+                  <div className="atendimento-pdf-lote-grupo">
+                    <label htmlFor="mesPdfAtendimentos">
+                      Mês do PDF
+                    </label>
+                    <div className="atendimento-pdf-lote-controles">
+                      <input id="mesPdfAtendimentos" type="month" />
+                      <button
+                        className="btn-pdf-limpar-atendimentos"
+                        id="btnGerarPdfExcluirAvaliados"
+                        type="button"
+                      >
+                        Gerar PDF e limpar mês
+                      </button>
+                    </div>
+                  </div>
+                  <div className="atendimento-pdf-lote-grupo">
+                    <label htmlFor="mesInicioExcluirAtendimentos">
+                      Período para excluir
+                    </label>
+                    <div className="atendimento-pdf-lote-controles">
+                      <input
+                        id="mesInicioExcluirAtendimentos"
+                        type="month"
+                        aria-label="Mês inicial do período a excluir"
+                      />
+                      <span className="atendimento-pdf-lote-ate">até</span>
+                      <input
+                        id="mesFimExcluirAtendimentos"
+                        type="month"
+                        aria-label="Mês final do período a excluir"
+                      />
+                      <button
+                        className="btn-pdf-limpar-atendimentos"
+                        id="btnExcluirTodosAtendimentosMes"
+                        type="button"
+                      >
+                        Excluir todos do período
+                      </button>
+                    </div>
+                  </div>
                 </div>
                 <p
                   className="atendimento-pdf-lote-status"
@@ -755,8 +777,9 @@ export default function App() {
                   role="status"
                   aria-live="polite"
                 >
-                  A exclusão considera a data do atendimento ou o cadastro em
-                  Brasília, com ou sem pontos.
+                  Selecione o período desejado (por exemplo, outubro a novembro
+                  de 2026). A exclusão considera data do atendimento ou
+                  cadastro em Brasília.
                 </p>
               </div>
             </section>

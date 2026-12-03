@@ -13552,19 +13552,33 @@ body.tema-claro .historico-competencia-v1 button[onclick*="baixar"] {
 }
 
 #paginaAtendimentos .atendimento-pdf-lote-acoes {
+  display: grid;
+  align-content: center;
+  gap: 8px;
+}
+
+#paginaAtendimentos .atendimento-pdf-lote-grupo {
   display: flex;
-  align-items: flex-end;
+  flex-direction: column;
+  gap: 5px;
+}
+
+#paginaAtendimentos .atendimento-pdf-lote-grupo label {
+  color: #a7b6c3;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+#paginaAtendimentos .atendimento-pdf-lote-controles {
+  display: flex;
+  align-items: center;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-#paginaAtendimentos .atendimento-pdf-lote-acoes label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
+#paginaAtendimentos .atendimento-pdf-lote-controles input,
+#paginaAtendimentos .atendimento-pdf-lote-controles button {
+  flex: 1 1 145px;
 }
 
 #paginaAtendimentos #mesPdfAtendimentos {
@@ -13581,9 +13595,31 @@ body.tema-claro .historico-competencia-v1 button[onclick*="baixar"] {
   font-size: 11px;
 }
 
-#paginaAtendimentos #mesPdfAtendimentos:focus {
+#paginaAtendimentos #mesInicioExcluirAtendimentos,
+#paginaAtendimentos #mesFimExcluirAtendimentos {
+  height: 38px;
+  min-width: 145px;
+  padding: 0 10px;
+  border: 1px solid rgba(126, 158, 187, .3);
+  border-radius: 8px;
+  outline: none;
+  background: rgba(3, 12, 20, .8);
+  color: #e8f1f8;
+  color-scheme: dark;
+  font: inherit;
+  font-size: 11px;
+}
+
+#paginaAtendimentos #mesPdfAtendimentos:focus,
+#paginaAtendimentos #mesInicioExcluirAtendimentos:focus,
+#paginaAtendimentos #mesFimExcluirAtendimentos:focus {
   border-color: #e8ad58;
   box-shadow: 0 0 0 3px rgba(232, 173, 88, .12);
+}
+
+#paginaAtendimentos .atendimento-pdf-lote-ate {
+  color: #91a1af;
+  font-size: 10px;
 }
 
 #paginaAtendimentos .btn-pdf-limpar-atendimentos {
@@ -13633,7 +13669,14 @@ body.tema-claro #paginaAtendimentos .atendimento-pdf-lote-status {
   color: #6b7d8e;
 }
 
-body.tema-claro #paginaAtendimentos #mesPdfAtendimentos {
+body.tema-claro #paginaAtendimentos .atendimento-pdf-lote-grupo label,
+body.tema-claro #paginaAtendimentos .atendimento-pdf-lote-ate {
+  color: #658096;
+}
+
+body.tema-claro #paginaAtendimentos #mesPdfAtendimentos,
+body.tema-claro #paginaAtendimentos #mesInicioExcluirAtendimentos,
+body.tema-claro #paginaAtendimentos #mesFimExcluirAtendimentos {
   border-color: #d3dee7;
   background: #ffffff;
   color: #183149;
@@ -13645,13 +13688,9 @@ body.tema-claro #paginaAtendimentos #mesPdfAtendimentos {
     grid-template-columns: 1fr;
   }
 
-  #paginaAtendimentos .atendimento-pdf-lote-acoes {
-    align-items: stretch;
-    flex-wrap: wrap;
-  }
-
-  #paginaAtendimentos .atendimento-pdf-lote-acoes > * {
-    flex: 1 1 170px;
+  #paginaAtendimentos .atendimento-pdf-lote-controles input,
+  #paginaAtendimentos .atendimento-pdf-lote-controles button {
+    flex-basis: 135px;
   }
 
   #paginaAtendimentos .atendimento-pdf-lote-status {

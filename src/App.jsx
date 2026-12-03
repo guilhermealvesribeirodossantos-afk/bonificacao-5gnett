@@ -11,7 +11,37 @@ export default function App() {
   const [servicoSelecionado, setServicoSelecionado] = useState("");
   const [servicoDirecao, setServicoDirecao] = useState("baixo");
   const [servicoAlturaLista, setServicoAlturaLista] = useState(315);
+  const [menuMobileAberto, setMenuMobileAberto] = useState(false);
   const servicoComboboxRef = useRef(null);
+  const sidebarRef = useRef(null);
+
+  useEffect(() => {
+    if (!menuMobileAberto) return undefined;
+
+    const fecharMenu = () => setMenuMobileAberto(false);
+    const tratarTecla = (event) => {
+      if (event.key === "Escape") {
+        fecharMenu();
+        document.getElementById("menuMobileToggle")?.focus();
+      }
+    };
+    const tratarCliqueFora = (event) => {
+      if (!sidebarRef.current?.contains(event.target)) fecharMenu();
+    };
+    const tratarRedimensionamento = () => {
+      if (window.innerWidth > 820) fecharMenu();
+    };
+
+    document.addEventListener("keydown", tratarTecla);
+    document.addEventListener("pointerdown", tratarCliqueFora);
+    window.addEventListener("resize", tratarRedimensionamento);
+
+    return () => {
+      document.removeEventListener("keydown", tratarTecla);
+      document.removeEventListener("pointerdown", tratarCliqueFora);
+      window.removeEventListener("resize", tratarRedimensionamento);
+    };
+  }, [menuMobileAberto]);
 
   const gruposServico = [
     {
@@ -151,6 +181,10 @@ export default function App() {
         btnTema.title = claro
           ? "Ativar tema escuro"
           : "Ativar tema claro";
+        btnTema.setAttribute(
+          "aria-label",
+          claro ? "Ativar tema escuro" : "Ativar tema claro"
+        );
       }
     };
 
@@ -191,7 +225,7 @@ export default function App() {
   return (
     <>
       <div className="app">
-        <aside className="sidebar">
+        <aside className="sidebar" ref={sidebarRef}>
           <div className="logo logo-corporativa-v2">
             <div className="logo-marca-v2">
               <img src={logo} alt="5GNETT" />
@@ -206,9 +240,28 @@ export default function App() {
                 <strong>OPERAÇÃO ATIVA</strong>
               </div>
             </div>
+
+            <button
+              className="menu-mobile-toggle"
+              id="menuMobileToggle"
+              type="button"
+              aria-controls="menuNavegacao"
+              aria-expanded={menuMobileAberto}
+              aria-label={menuMobileAberto ? "Fechar menu" : "Abrir menu"}
+              onClick={() => setMenuMobileAberto((aberto) => !aberto)}
+            >
+              <span aria-hidden="true"></span>
+              <span aria-hidden="true"></span>
+              <span aria-hidden="true"></span>
+            </button>
           </div>
 
-          <nav className="menu menu-profissional-v3">
+          <nav
+            className={`menu menu-profissional-v3${menuMobileAberto ? " menu-aberto" : ""}`}
+            id="menuNavegacao"
+            aria-label="Navegação principal"
+            onClick={() => setMenuMobileAberto(false)}
+          >
             <button className="menu-item active" id="menuInicio">
               <span className="menu-icone-v3 menu-home-v3">⌂</span>
               <strong>Início</strong>
@@ -283,18 +336,17 @@ export default function App() {
 
         <main className="main">
           <header className="topbar topbar-corporativa">
-            {/* BOTÃO DE TEMA */}
-
-            <button
-              className="btn-tema"
-              id="btnTema"
-              type="button"
-              title="Ativar tema claro"
-            >
-              ☀️
-            </button>
-
             <div className="usuario usuario-corporativo usuario-premium-v6">
+              <button
+                className="btn-tema"
+                id="btnTema"
+                type="button"
+                title="Ativar tema claro"
+                aria-label="Ativar tema claro"
+              >
+                ☀️
+              </button>
+
               <div className="usuario-identidade-v6">
                 <div className="avatar avatar-premium-v6">
                   <img

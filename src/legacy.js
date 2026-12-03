@@ -13,6 +13,8 @@ const LEGACY_KEY = "5gnett_atendimentos_v1";
 const SUPABASE_URL = "https://zgeenyqdbtxzkorfkmnq.supabase.co";
 const SUPABASE_KEY = "sb_publishable_H2YIRxy8bVpA6UhUx2G2Yg_unN0ziVe";
 const SUPABASE_TABLE = "atendimentos";
+const SUPABASE_PONTOS_ARQUIVADOS_TABLE =
+  "atendimentos_pontos_arquivados";
 const FUSO_HORARIO_BRASILIA = "America/Sao_Paulo";
 
 const SUPABASE_FOTOS_BUCKET = "fotos-equipe";
@@ -31,6 +33,11 @@ function urlFotoEquipe(nome) {
 }
 
 let atendimentos = [];
+let pontosAtendimentosArquivados = [];
+let fechamentosPontosEquipe = [];
+let historicoPontosCarregado = false;
+let carregandoHistoricoPontos = false;
+let erroHistoricoPontos = "";
 
 // Base analítica separada da tabela.
 // Nesta Etapa 1 ela recebe o mesmo snapshot completo do Supabase.
@@ -368,6 +375,62 @@ async function excluirAtendimentoOnline(id) {
   }
 }
 
+async function arquivarPontosAtendimentosOnline(registros) {
+  const snapshots = registros.map(item => ({
+    atendimento_id: String(item.id),
+    atendente: String(item.atendente || "").trim(),
+    data: String(item.data || "").slice(0, 10),
+    pontos: Number(item.pontos || 0),
+    penalizacao: Number(item.penalizacao || 0)
+  }));
+
+  if (
+    snapshots.some(item =>
+      !item.atendimento_id ||
+      !item.atendente ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(item.data)
+    )
+  ) {
+    throw new Error(
+      "Há atendimentos sem identificador, atendente ou data válida; os pontos não foram arquivados e nada foi excluído."
+    );
+  }
+
+  const tamanhoLote = 100;
+  for (let inicio = 0; inicio < snapshots.length; inicio += tamanhoLote) {
+    const lote = snapshots.slice(inicio, inicio + tamanhoLote);
+    const resposta = await fetch(
+      `${SUPABASE_URL}/rest/v1/${SUPABASE_PONTOS_ARQUIVADOS_TABLE}?on_conflict=atendimento_id`,
+      {
+        method: "POST",
+        headers: headersSupabase(
+          "resolution=ignore-duplicates,return=minimal"
+        ),
+        body: JSON.stringify(lote)
+      }
+    );
+
+    if (!resposta.ok) {
+      throw new Error(
+        `Não foi possível preservar os pontos antes da exclusão. ${await resposta.text()}`
+      );
+    }
+
+    const arquivadosPorId = new Map(
+      pontosAtendimentosArquivados.map(item => [
+        String(item.atendimento_id),
+        item
+      ])
+    );
+    lote.forEach(item =>
+      arquivadosPorId.set(item.atendimento_id, item)
+    );
+    pontosAtendimentosArquivados =
+      [...arquivadosPorId.values()];
+    renderizarHistoricoPontosEquipe();
+  }
+}
+
 async function excluirAtendimentosOnline(ids) {
   const tamanhoLote = 100;
   const excluidos = [];
@@ -667,6 +730,7 @@ async function loginGerencia(email, senha) {
   );
 
   atualizarInterfaceGerencia();
+  await carregarHistoricoPontosEquipe(true);
 
   return true;
 }
@@ -1742,6 +1806,7 @@ async function gerarPdfELimparAvaliadosDoMes() {
         "PDF baixado. Excluindo os registros avaliados do mês...";
     }
 
+    await arquivarPontosAtendimentosOnline(registros);
     await excluirAtendimentosOnline(ids);
     const idsRemovidos = new Set(ids.map(String));
     const manterRegistros = lista =>
@@ -2210,6 +2275,7 @@ function mostrarPagina(nome) {
     $("paginaEquipe")?.classList.add("ativa");
     marcarMenuAtivo($("menuEquipe"));
     atualizarPainelEquipe();
+    carregarHistoricoPontosEquipe();
 
   } else if (nome === "bonificacao") {
     if (!exigirGerencia()) return;
@@ -2724,6 +2790,222 @@ function atualizarPainelEquipe(
       atendentePerfilSelecionado
     );
   });
+
+  renderizarHistoricoPontosEquipe();
+}
+
+function renderizarHistoricoPontosEquipe() {
+  const tbody = $("historicoPontosEquipe");
+  if (!tbody) return;
+
+  const nomes = [
+    "Guilherme",
+    "Ronald",
+    "Ivo",
+    "Juarez"
+  ];
+  const base =
+    atendimentosAnaliticos.length || !atendimentos.length
+      ? atendimentosAnaliticos
+      : atendimentos;
+  const registrosPorId = new Map();
+
+  base.forEach(item => {
+    if (item.id === null || item.id === undefined) return;
+    registrosPorId.set(String(item.id), {
+      atendimento_id: String(item.id),
+      atendente: String(item.atendente || "").trim(),
+      data: String(item.data || "").slice(0, 10),
+      pontos: Number(item.pontos || 0),
+      penalizacao: Number(item.penalizacao || 0)
+    });
+  });
+
+  pontosAtendimentosArquivados.forEach(item =>
+    registrosPorId.set(String(item.atendimento_id), item)
+  );
+
+  const pontosPorCompetencia = new Map();
+  registrosPorId.forEach(item => {
+    const competencia = String(item.data || "").slice(0, 7);
+    if (!/^\d{4}-\d{2}$/.test(competencia)) return;
+    if (!nomes.includes(item.atendente)) return;
+
+    if (!pontosPorCompetencia.has(competencia)) {
+      pontosPorCompetencia.set(competencia, new Map());
+    }
+
+    const pontosAtendente =
+      pontosPorCompetencia.get(competencia);
+    const pontosAtuais =
+      Number(pontosAtendente.get(item.atendente) || 0);
+    const pontosItem =
+      Number(item.pontos || 0) +
+      Number(item.penalizacao || 0);
+
+    pontosAtendente.set(
+      item.atendente,
+      pontosAtuais + pontosItem
+    );
+  });
+
+  const pontosFechadosPorCompetencia = new Map();
+  fechamentosPontosEquipe.forEach(item => {
+    const ano = Number(item.ano);
+    const mes = Number(item.mes);
+    if (!ano || mes < 1 || mes > 12) return;
+
+    const competencia =
+      `${ano}-${String(mes).padStart(2, "0")}`;
+    if (!pontosFechadosPorCompetencia.has(competencia)) {
+      pontosFechadosPorCompetencia.set(competencia, new Map());
+    }
+
+    pontosFechadosPorCompetencia
+      .get(competencia)
+      .set(
+        item.atendente,
+        Number(item.pontos_liquidos || 0)
+      );
+  });
+
+  const competencias = new Set([
+    ...pontosPorCompetencia.keys(),
+    ...pontosFechadosPorCompetencia.keys()
+  ]);
+
+  if (!competencias.size) {
+    const mensagem = erroHistoricoPontos
+      ? "Não foi possível carregar o histórico. Verifique a conexão e a migração de pontos."
+      : carregandoHistoricoPontos
+        ? "Carregando histórico mensal..."
+        : "Nenhuma pontuação mensal registrada.";
+    tbody.innerHTML =
+      `<tr><td colspan="6">${escaparHTML(mensagem)}</td></tr>`;
+    return;
+  }
+
+  const formatarPontos = valor =>
+    Number(valor || 0).toLocaleString("pt-BR", {
+      maximumFractionDigits: 2
+    });
+
+  const linhas = [...competencias]
+    .sort((a, b) => b.localeCompare(a))
+    .map(competencia => {
+      const [ano, mes] = competencia.split("-");
+      const pontosAbertos =
+        pontosPorCompetencia.get(competencia) || new Map();
+      const pontosFechados =
+        pontosFechadosPorCompetencia.get(competencia) || new Map();
+      const pontosMembros = nomes.map(nome =>
+        pontosFechados.has(nome)
+          ? Number(pontosFechados.get(nome) || 0)
+          : Number(pontosAbertos.get(nome) || 0)
+      );
+      const totalEquipe = pontosMembros.reduce(
+        (soma, pontos) => soma + pontos,
+        0
+      );
+
+      return `
+        <tr>
+          <th scope="row">${escaparHTML(rotuloCompetencia(ano, mes))}</th>
+          ${pontosMembros.map(pontos =>
+            `<td>${formatarPontos(pontos)} pts</td>`
+          ).join("")}
+          <td><strong>${formatarPontos(totalEquipe)} pts</strong></td>
+        </tr>`;
+    });
+
+  if (erroHistoricoPontos) {
+    linhas.push(`
+      <tr>
+        <td colspan="6" class="equipe-pontos-historico-aviso">
+          Não foi possível atualizar o histórico completo. Verifique a conexão e a migração de pontos.
+        </td>
+      </tr>`);
+  }
+
+  tbody.innerHTML = linhas.join("");
+}
+
+async function carregarHistoricoPontosEquipe(forcar = false) {
+  if (
+    carregandoHistoricoPontos ||
+    (historicoPontosCarregado && !forcar)
+  ) {
+    return;
+  }
+
+  carregandoHistoricoPontos = true;
+  erroHistoricoPontos = "";
+  renderizarHistoricoPontosEquipe();
+
+  try {
+    const arquivados = [];
+    const tamanhoLote = 1000;
+
+    for (let inicio = 0; ; inicio += tamanhoLote) {
+      const resposta = await fetch(
+        `${SUPABASE_URL}/rest/v1/${SUPABASE_PONTOS_ARQUIVADOS_TABLE}?select=atendimento_id,atendente,data,pontos,penalizacao&order=data.asc,atendimento_id.asc`,
+        {
+          headers: {
+            ...headersSupabasePublico(),
+            "Range": `${inicio}-${inicio + tamanhoLote - 1}`,
+            "Range-Unit": "items"
+          }
+        }
+      );
+
+      if (!resposta.ok) {
+        throw new Error(await resposta.text());
+      }
+
+      const lote = await resposta.json();
+      if (!Array.isArray(lote)) {
+        throw new Error(
+          "O Supabase retornou um histórico de pontos inválido."
+        );
+      }
+
+      arquivados.push(...lote);
+      if (lote.length < tamanhoLote) break;
+    }
+
+    let fechamentos = [];
+    if (gerenciaAutorizada) {
+      const resposta = await fetch(
+        `${SUPABASE_URL}/rest/v1/${SUPABASE_FECHAMENTOS_TABLE}?select=ano,mes,atendente,pontos_liquidos&order=ano.desc,mes.desc,atendente.asc`,
+        { headers: headersSupabase() }
+      );
+
+      if (!resposta.ok) {
+        throw new Error(await resposta.text());
+      }
+
+      fechamentos = await resposta.json();
+      if (!Array.isArray(fechamentos)) {
+        throw new Error(
+          "O Supabase retornou um histórico de fechamentos inválido."
+        );
+      }
+    }
+
+    pontosAtendimentosArquivados = arquivados;
+    fechamentosPontosEquipe = fechamentos;
+    historicoPontosCarregado = true;
+  } catch (erro) {
+    erroHistoricoPontos =
+      "Falha ao carregar o histórico mensal de pontos.";
+    console.error(
+      "Erro ao carregar histórico mensal de pontos:",
+      erro
+    );
+  } finally {
+    carregandoHistoricoPontos = false;
+    renderizarHistoricoPontosEquipe();
+  }
 }
 
 function configurarPainelEquipe() {
@@ -4835,6 +5117,7 @@ configurarUploadFotoGerencia();
 
   try {
     await carregarAtendimentosOnline();
+    await carregarHistoricoPontosEquipe();
 
     await atualizarStatusFechamentoMensal();
 

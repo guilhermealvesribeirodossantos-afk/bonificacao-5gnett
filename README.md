@@ -37,18 +37,19 @@ A conexão existente com o Supabase foi preservada na conversão.
 
 ## Histórico mensal de pontos da equipe
 
-Antes de usar a opção de limpar atendimentos pelo PDF, aplique a migração
+Antes de usar qualquer opção de limpeza de atendimentos, aplique a migração
 [`supabase/migrations/20261203100200_create_historico_pontos_atendimentos.sql`](./supabase/migrations/20261203100200_create_historico_pontos_atendimentos.sql)
 no Supabase. Os pontos dos registros serão arquivados antes da exclusão e
 somados por atendente e mês na página Equipe. Fechamentos mensais anteriores
 também são consultados quando disponíveis. O PDF contém os atendimentos
 avaliados; ao confirmar a limpeza, todos os atendimentos do mês selecionado
 serão excluídos, inclusive os sem pontos, não avaliados e parcialmente
-resolvidos. Se não houver atendimentos avaliados, ainda é possível limpar o
-mês; nesse caso, o PDF não é gerado. A limpeza considera atendimentos com data
-do atendimento no mês selecionado ou cadastrados durante o mês em Brasília.
-Também há um botão para excluir todos os atendimentos do mês diretamente, sem
-gerar o PDF.
+resolvidos. Essa ação considera atendimentos com data no mês do PDF ou
+cadastrados durante esse mês em Brasília. Se não houver atendimentos avaliados,
+ainda é possível limpar o mês; nesse caso, o PDF não é gerado. Também há um
+botão independente do PDF para excluir atendimentos de um período selecionado
+(mês inicial e final), considerando a data do atendimento ou o cadastro em
+Brasília.
 
 ## Data e horário dos atendimentos
 

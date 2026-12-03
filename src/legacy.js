@@ -65,6 +65,56 @@ let atendimentosPagina = [];
 let totalAtendimentosServidor = 0;
 let paginacaoServidorAtiva = false;
 let carregandoPaginaAtendimentos = false;
+let atendimentosVisiveisPagina = [];
+const atendimentosSelecionados = new Map();
+
+function atualizarControlesSelecaoAtendimentos() {
+  const totalSelecionados = atendimentosSelecionados.size;
+  const acoes = $("acoesSelecaoAtendimentos");
+  const contador = $("contadorAtendimentosSelecionados");
+  const selecionarPagina = $("selecionarAtendimentosPagina");
+  const itensSelecionaveisPagina = atendimentosVisiveisPagina.filter(
+    item => item.id !== null && item.id !== undefined
+  );
+  const selecionadosVisiveis = itensSelecionaveisPagina.filter(
+    item => atendimentosSelecionados.has(String(item.id))
+  ).length;
+
+  if (acoes) acoes.hidden = totalSelecionados === 0;
+  if (contador) {
+    contador.textContent =
+      `${totalSelecionados} ${totalSelecionados === 1 ? "selecionado" : "selecionados"}`;
+  }
+
+  if (selecionarPagina) {
+    selecionarPagina.disabled = itensSelecionaveisPagina.length === 0;
+    selecionarPagina.checked =
+      itensSelecionaveisPagina.length > 0 &&
+      selecionadosVisiveis === itensSelecionaveisPagina.length;
+    selecionarPagina.indeterminate =
+      selecionadosVisiveis > 0 &&
+      selecionadosVisiveis < itensSelecionaveisPagina.length;
+  }
+}
+
+function sincronizarSelecaoAtendimentos(registros) {
+  const registrosPorId = new Map(
+    registros
+      .filter(item => item?.id !== null && item?.id !== undefined)
+      .map(item => [String(item.id), item])
+  );
+
+  for (const id of atendimentosSelecionados.keys()) {
+    const registroAtualizado = registrosPorId.get(id);
+    if (registroAtualizado) {
+      atendimentosSelecionados.set(id, registroAtualizado);
+    } else {
+      atendimentosSelecionados.delete(id);
+    }
+  }
+
+  atualizarControlesSelecaoAtendimentos();
+}
 
 function totalPaginasAtendimentos(total) {
   return Math.max(1, Math.ceil(total / itensPorPaginaAtendimentos));
@@ -315,6 +365,7 @@ async function carregarAtendimentosOnline() {
     ? [...dados]
     : [];
 
+  sincronizarSelecaoAtendimentos(dados);
   bancoOnline = true;
   salvarBackupLocal();
   atualizarTela();
@@ -1358,6 +1409,13 @@ async function salvarAvaliacaoAtendimento() {
         : a
     );
 
+    if (atendimentosSelecionados.has(String(avaliacaoAtual.id))) {
+      atendimentosSelecionados.set(
+        String(avaliacaoAtual.id),
+        atualizado
+      );
+    }
+
     salvarBackupLocal();
     fecharAvaliacao();
     atualizarTela();
@@ -1418,6 +1476,7 @@ function renderizarTabela() {
           inicio,
           inicio + itensPorPaginaAtendimentos
         );
+  atendimentosVisiveisPagina = listaPagina;
 
   if (!totalItens) {
     tabela.innerHTML = `
@@ -1426,11 +1485,16 @@ function renderizarTabela() {
           Nenhum atendimento encontrado.
         </td>
       </tr>`;
+    atualizarControlesSelecaoAtendimentos();
     renderizarPaginacaoAtendimentos(0);
     return;
   }
 
   tabela.innerHTML = listaPagina.map((item, i) => {
+    const idAtendimento =
+      item.id === null || item.id === undefined
+        ? ""
+        : String(item.id);
     const resolvido =
       atendimentoResolvido(item);
 
@@ -1474,7 +1538,19 @@ function renderizarTabela() {
 
     return `
       <tr class="${pontuacaoJaAtribuida ? "atendimento-pontuado" : ""}">
-        <td>${inicio + i + 1}</td>
+        <td>
+          <div class="celula-selecao-atendimento">
+            <input
+              class="checkbox-selecao-atendimento"
+              type="checkbox"
+              data-id-atendimento="${escaparHTML(idAtendimento)}"
+              aria-label="Selecionar atendimento ${inicio + i + 1}"
+              ${!idAtendimento ? "disabled" : ""}
+              ${atendimentosSelecionados.has(idAtendimento) ? "checked" : ""}
+            />
+            <span>${inicio + i + 1}</span>
+          </div>
+        </td>
         <td>
           ${formatarData(item.data)}
           ${item.created_at
@@ -1546,7 +1622,7 @@ function renderizarTabela() {
       </tr>`;
   }).join("");
 
-
+  atualizarControlesSelecaoAtendimentos();
   renderizarPaginacaoAtendimentos(totalItens);
 }
 
@@ -1607,6 +1683,17 @@ function editarAtendimento(id) {
   abrirModal(item);
 }
 
+function removerAtendimentosExcluidos(ids) {
+  const idsRemovidos = new Set(ids.map(String));
+  const manterRegistros = lista =>
+    lista.filter(item => !idsRemovidos.has(String(item.id)));
+
+  atendimentos = manterRegistros(atendimentos);
+  atendimentosAnaliticos = manterRegistros(atendimentosAnaliticos);
+  atendimentosPagina = manterRegistros(atendimentosPagina);
+  idsRemovidos.forEach(id => atendimentosSelecionados.delete(id));
+}
+
 async function excluirAtendimento(id) {
   if (!exigirGerencia()) return;
 
@@ -1626,17 +1713,7 @@ async function excluirAtendimento(id) {
   try {
     await excluirAtendimentoOnline(id);
 
-    atendimentos = atendimentos.filter(
-      a => String(a.id) !== String(id)
-    );
-
-    atendimentosAnaliticos = atendimentosAnaliticos.filter(
-      a => String(a.id) !== String(id)
-    );
-
-    atendimentosPagina = atendimentosPagina.filter(
-      a => String(a.id) !== String(id)
-    );
+    removerAtendimentosExcluidos([id]);
 
     salvarBackupLocal();
     atualizarTela();
@@ -1653,6 +1730,110 @@ async function excluirAtendimento(id) {
     alert(
       `Não foi possível excluir o atendimento do banco online. ${erro.message}`
     );
+  }
+}
+
+async function excluirAtendimentosSelecionados() {
+  if (!exigirGerencia()) return;
+
+  const registros = [...atendimentosSelecionados.values()];
+  if (!registros.length) return;
+
+  if (!bancoOnline) {
+    alert("Conecte-se ao banco online antes de excluir atendimentos.");
+    return;
+  }
+
+  const ids = registros.map(item => item.id);
+  if (ids.some(id => id === null || id === undefined)) {
+    alert("Há atendimentos selecionados sem identificador. Nada foi excluído.");
+    return;
+  }
+
+  if (new Set(ids.map(String)).size !== ids.length) {
+    alert("A seleção contém identificadores repetidos. Nada foi excluído.");
+    return;
+  }
+
+  const confirmacaoExclusao = ids.length === 1
+    ? "Deseja excluir permanentemente o atendimento selecionado?"
+    : `Deseja excluir permanentemente os ${ids.length} atendimentos selecionados?`;
+  if (!confirm(
+    `${confirmacaoExclusao} Os pontos e penalizações existentes serão preservados no histórico.`
+  )) {
+    return;
+  }
+
+  const botao = $("btnExcluirAtendimentosSelecionados");
+  if (botao) {
+    botao.disabled = true;
+    botao.textContent = "Excluindo...";
+  }
+
+  let exclusaoConcluida = false;
+  try {
+    const registrosComPontos = registros.filter(item =>
+      pontosDoAtendimento(item) !== 0 ||
+      penalizacaoDoAtendimento(item) !== 0
+    );
+
+    await arquivarPontosAtendimentosOnline(registrosComPontos);
+    await excluirAtendimentosOnline(ids);
+    exclusaoConcluida = true;
+    removerAtendimentosExcluidos(ids);
+    salvarBackupLocal();
+    atualizarTela();
+    atualizarRelatorios();
+    atualizarBonificacao();
+    atualizarPainelEquipe();
+    await carregarPaginaAtendimentosServidor();
+  } catch (erro) {
+    console.error(
+      "Erro ao excluir atendimentos selecionados:",
+      erro
+    );
+
+    const idsExcluidos = Array.isArray(erro.registrosExcluidos)
+      ? erro.registrosExcluidos.map(item => item.id)
+      : [];
+    if (idsExcluidos.length) {
+      removerAtendimentosExcluidos(idsExcluidos);
+      salvarBackupLocal();
+      atualizarTela();
+      atualizarRelatorios();
+      atualizarBonificacao();
+      atualizarPainelEquipe();
+    }
+
+    let sincronizado = true;
+    try {
+      await carregarAtendimentosOnline();
+    } catch (erroSincronizacao) {
+      sincronizado = false;
+      console.error(
+        "Não foi possível sincronizar após excluir atendimentos selecionados:",
+        erroSincronizacao
+      );
+    }
+
+    const resumoExclusao = exclusaoConcluida
+      ? `${ids.length} ${ids.length === 1 ? "atendimento foi" : "atendimentos foram"} excluídos, mas ocorreu um erro ao atualizar a tela. `
+      : `Não foi possível concluir a exclusão dos atendimentos selecionados. ` +
+        (idsExcluidos.length
+          ? `${idsExcluidos.length} ${idsExcluidos.length === 1 ? "atendimento foi" : "atendimentos foram"} excluídos antes do erro. `
+          : "Nenhum foi confirmado como excluído. ");
+    const mensagem =
+      resumoExclusao +
+      (sincronizado
+        ? "A lista foi atualizada com o estado atual do banco. "
+        : "Atualize a página para conferir o estado atual dos registros. ") +
+      erro.message;
+    alert(mensagem);
+  } finally {
+    if (botao) {
+      botao.disabled = false;
+      botao.textContent = "Excluir selecionados";
+    }
   }
 }
 
@@ -1960,13 +2141,7 @@ async function processarLimpezaMensal({ gerarPdf }) {
     exclusaoIniciada = true;
     await excluirAtendimentosOnline(ids);
     exclusaoConcluida = true;
-    const idsRemovidos = new Set(ids.map(String));
-    const manterRegistros = lista =>
-      lista.filter(item => !idsRemovidos.has(String(item.id)));
-
-    atendimentos = manterRegistros(atendimentos);
-    atendimentosAnaliticos = manterRegistros(atendimentosAnaliticos);
-    atendimentosPagina = manterRegistros(atendimentosPagina);
+    removerAtendimentosExcluidos(ids);
     salvarBackupLocal();
     atualizarTela();
     atualizarRelatorios();
@@ -2176,6 +2351,13 @@ form.addEventListener("submit", async e => {
           ? atualizado
           : a
       );
+
+      if (atendimentosSelecionados.has(String(editandoId))) {
+        atendimentosSelecionados.set(
+          String(editandoId),
+          atualizado
+        );
+      }
     } else {
       const novo =
         await inserirAtendimentoOnline(registro);
@@ -2413,6 +2595,67 @@ $("btnGerarPdfExcluirAvaliados")?.addEventListener(
 $("btnExcluirTodosAtendimentosMes")?.addEventListener(
   "click",
   excluirTodosAtendimentosDoMes
+);
+
+$("selecionarAtendimentosPagina")?.addEventListener(
+  "change",
+  evento => {
+    const selecionar = evento.currentTarget.checked;
+
+    atendimentosVisiveisPagina.forEach(item => {
+      if (item.id === null || item.id === undefined) return;
+
+      const id = String(item.id);
+      if (selecionar) {
+        atendimentosSelecionados.set(id, item);
+      } else {
+        atendimentosSelecionados.delete(id);
+      }
+    });
+
+    renderizarTabela();
+  }
+);
+
+tabela?.addEventListener("change", evento => {
+  const checkbox = evento.target.closest(
+    ".checkbox-selecao-atendimento"
+  );
+  if (!checkbox) return;
+
+  const id = checkbox.dataset.idAtendimento;
+  if (!id) return;
+
+  if (checkbox.checked) {
+    const item = atendimentosVisiveisPagina.find(
+      registro => String(registro.id) === id
+    );
+
+    if (!item) {
+      alert("Não foi possível localizar o atendimento selecionado. Atualize a lista e tente novamente.");
+      renderizarTabela();
+      return;
+    }
+
+    atendimentosSelecionados.set(id, item);
+  } else {
+    atendimentosSelecionados.delete(id);
+  }
+
+  atualizarControlesSelecaoAtendimentos();
+});
+
+$("btnLimparSelecaoAtendimentos")?.addEventListener(
+  "click",
+  () => {
+    atendimentosSelecionados.clear();
+    renderizarTabela();
+  }
+);
+
+$("btnExcluirAtendimentosSelecionados")?.addEventListener(
+  "click",
+  excluirAtendimentosSelecionados
 );
 
 function mostrarDataAtual() {

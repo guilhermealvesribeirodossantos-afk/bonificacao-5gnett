@@ -63,7 +63,9 @@ Para permitir que a conta de gerência exclua atendimentos, aplique a migração
 [`supabase/migrations/20261203000000_allow_gerencia_delete_atendimentos.sql`](./supabase/migrations/20261203000000_allow_gerencia_delete_atendimentos.sql)
 no banco Supabase. A política concede a permissão somente ao usuário de
 gerência configurado no sistema; usuários não autenticados não recebem acesso
-à exclusão.
+à exclusão. Na lista, é possível selecionar atendimentos em páginas diferentes
+e excluí-los em lote após confirmação. O checkbox no cabeçalho seleciona os
+registros da página atual, sem remover seleções feitas em outras páginas.
 
 ## Ordem de serviço nos atendimentos
 

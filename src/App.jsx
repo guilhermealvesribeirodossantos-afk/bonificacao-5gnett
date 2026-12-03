@@ -1306,6 +1306,41 @@ export default function App() {
                 </article>
               </div>
             </section>
+
+            <section className="equipe-pontos-historico-v1">
+              <header>
+                <div>
+                  <span className="workspace-kicker">
+                    HISTÓRICO DA EQUIPE
+                  </span>
+                  <h3>Pontos acumulados por mês</h3>
+                  <p>
+                    O histórico continua disponível mesmo depois de limpar os
+                    atendimentos avaliados do PDF.
+                  </p>
+                </div>
+              </header>
+
+              <div className="equipe-pontos-historico-wrap">
+                <table aria-label="Pontos mensais da equipe">
+                  <thead>
+                    <tr>
+                      <th>Competência</th>
+                      <th>Guilherme</th>
+                      <th>Ronald</th>
+                      <th>Ivo</th>
+                      <th>Juarez</th>
+                      <th>Total da equipe</th>
+                    </tr>
+                  </thead>
+                  <tbody id="historicoPontosEquipe">
+                    <tr>
+                      <td colSpan="6">Carregando histórico mensal...</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
           </div>
 
           {/* =====================================================
@@ -2731,7 +2766,7 @@ export default function App() {
               </h2>
 
               <p>
-                Classifique a complexidade e aplique penalização quando necessário.
+                Apenas atendimentos resolvidos internamente recebem pontos.
               </p>
             </div>
 

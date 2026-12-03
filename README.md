@@ -35,6 +35,14 @@ O `vercel.json` já configura o comando `npm run build` e a pasta de saída
 
 A conexão existente com o Supabase foi preservada na conversão.
 
+## Histórico mensal de pontos da equipe
+
+Antes de usar a opção de limpar atendimentos pelo PDF, aplique a migração
+[`supabase/migrations/20261203100200_create_historico_pontos_atendimentos.sql`](./supabase/migrations/20261203100200_create_historico_pontos_atendimentos.sql)
+no Supabase. Os pontos dos registros serão arquivados antes da exclusão e
+somados por atendente e mês na página Equipe. Fechamentos mensais anteriores
+também são consultados quando disponíveis.
+
 ## Data e horário dos atendimentos
 
 O cadastro exibe o relógio de Brasília em tempo real e registra o instante da
@@ -63,3 +71,6 @@ O protocolo é salvo no campo de texto já existente e aparece na lista sem link
 A resolutividade é definida automaticamente pela resposta de OS: sem OS fica
 “Resolvido internamente”; com OS fica “Resolvido parcialmente”. Os indicadores
 consideram apenas “Resolvido” e “Resolvido internamente” como resolvidos.
+Somente atendimentos “Resolvido internamente” podem receber classificação e
+pontuação; atendimentos “Resolvido parcialmente” não entram nos pontos,
+avaliações ou PDFs de atendimentos avaliados.
